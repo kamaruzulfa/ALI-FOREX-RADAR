@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<title>ALI FOREX RADAR | Smart Forex Scanner</title>
+<style>
+:root{--bg:#08111f;--panel:#101d2d;--panel2:#142438;--line:#26394e;--muted:#91a4b9;--text:#e8f0f8;--teal:#27d3b2;--green:#25c98a;--red:#ff667a;--gold:#f2c66d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 18% 0,#142d48 0,transparent 35%),var(--bg);color:var(--text);font:14px Inter,system-ui,Arial}
+header{display:flex;justify-content:space-between;align-items:center;padding:17px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#08111fee;backdrop-filter:blur(14px);z-index:5}
+.brand{font-size:20px;font-weight:850;letter-spacing:1.8px}.brand span{color:var(--teal)}.sub{color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:4px}
+.wrap{max-width:1440px;margin:auto;padding:22px}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--muted);font-size:11px}.live{color:var(--green);border-color:#1d705c}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:linear-gradient(145deg,#122237,#0e1a2a);border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}
+.k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.v{font-size:21px;font-weight:750;margin-top:8px}.small{font-size:11px;color:var(--muted);margin-top:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,.9fr);gap:14px;margin-top:14px}
+h2{font-size:14px;margin:0 0 14px;letter-spacing:.5px}.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+button,select,input{background:#0b1726;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit}
+button{cursor:pointer}button.active{border-color:var(--teal);color:var(--teal);background:#12332f}
+.chartbox{height:510px;border-radius:10px;overflow:hidden;background:#0b1726;border:1px solid var(--line)}iframe{width:100%;height:100%;border:0}
+.zone{display:flex;justify-content:space-between;gap:10px;padding:11px;border-radius:9px;margin:8px 0;font-size:12px}.buy{background:#103629;border:1px solid #1c7858}.sell{background:#3a202b;border:1px solid #87404d}.neutral{background:#17283a;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:500}
+.status{font-size:10px;padding:5px 8px;border-radius:99px;background:#24364a;color:var(--gold);white-space:nowrap}.status.ok{background:#103629;color:var(--green)}.status.bad{background:#3a202b;color:var(--red)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{font-size:11px}.muted{color:var(--muted)}.foot{color:var(--muted);font-size:11px;line-height:1.6;margin:16px 2px}
+input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wide{grid-column:1/-1}
+.newsrow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.chartbox{height:440px}}
+@media(max-width:520px){header{padding:14px}.wrap{padding:13px}.grid{grid-template-columns:repeat(2,1fr)}.v{font-size:18px}.chartbox{height:380px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">ALI <span>FOREX RADAR</span></div><div class="sub">SMART FOREX TRADING SCANNER · TA + FA</div></div><div class="pill live">● RADAR READY</div></header>
+<main class="wrap">
+<div class="topline"><div><div class="k">Market overview</div><div style="font-size:19px;font-weight:750;margin-top:5px">Forex & Gold Scanner</div></div><div class="actions"><span class="pill" id="clock">--:-- MYT</span><button onclick="document.getElementById('settings').scrollIntoView({behavior:'smooth'})">⚙ Data settings</button></div></div>
+<section class="grid">
+<div class="card"><div class="k">Selected instrument</div><div class="v" id="pairname">XAU/USD</div><div class="small" id="pairdesc">Gold / US Dollar</div></div>
+<div class="card"><div class="k">Market price</div><div class="v" id="price">—</div><div class="small" id="change">Connect a candle data key to start</div></div>
+<div class="card"><div class="k">Trend bias · H1/H4</div><div class="v" id="trend">—</div><div class="small">EMA 50 vs EMA 200</div></div>
+<div class="card"><div class="k">ALI score</div><div class="v" id="score">— / 100</div><div class="small" id="scorehint">Waiting for live candles</div></div>
+</section>
+<div class="layout">
+<section class="card">
+<div class="toolbar" id="pairs"></div>
+<div class="toolbar"><span class="pill" id="chartSource">ALI chart · JustMarkets MT5</span><span class="pill">Timeframe</span><select id="tvframe" onchange="loadChart();if(results[selected])drawChartData(results[selected].chartData[this.value],results[selected])"><option value="5">5m</option><option value="15" selected>15m</option><option value="60">1H</option><option value="240">4H</option><option value="D">1D</option></select></div>
+<div class="chartbox" id="chart"><div id="priceChart" style="width:100%;height:100%"></div></div>
+<div class="foot">XAU/USD uses JustMarkets MT5 candles through the read-only Cloudflare bridge. The other six pairs use Twelve Data. Broker feeds, session prices and spreads can differ.</div>
+</section>
+<aside class="card">
+<h2>TRADE RADAR · <span id="radarpair">XAU/USD</span></h2>
+<div class="zone buy"><span>BUY ZONE</span><b id="buyzone">Waiting for candles</b></div>
+<div class="zone sell"><span>SELL ZONE</span><b id="sellzone">Waiting for candles</b></div>
+<div class="zone neutral"><span>RADAR STATUS</span><b id="signal">DATA REQUIRED</b></div>
+<h2 style="margin-top:18px">SUPPORT & RESISTANCE · H1 / H4 / DAILY</h2>
+<div class="small">All levels are references. H1 is usually nearer; H4 and Daily help identify the next area if H1 breaks.</div>
+<div class="k" style="margin-top:10px">SUPPORT · below current price</div><div id="supportList"><div class="zone buy"><span>Waiting for candle data</span></div></div>
+<div class="k" style="margin-top:12px">RESISTANCE · above current price</div><div id="resistanceList"><div class="zone sell"><span>Waiting for candle data</span></div></div>
+<div class="small" id="zoneState">Levels are calculated from H1, H4 and Daily swings.</div>
+<div class="small">Entry prices are references, not mandatory touch prices. Wait for price to enter the zone and an M15 rejection/engulf confirmation. M5 is supporting context. If price has moved away after confirmation, wait for a pullback; do not chase.</div>
+<h2 style="margin-top:18px">MULTI-TIMEFRAME CONFIRMATION</h2>
+<table><tr><th>TF</th><th>Analysis</th><th>Status</th></tr>
+<tr><td>H4</td><td id="h4">—</td><td><span class="status">WAIT</span></td></tr>
+<tr><td>H1</td><td id="h1">—</td><td><span class="status">WAIT</span></td></tr>
+<tr><td>M15</td><td id="m15">—</td><td><span class="status">WAIT</span></td></tr>
+<tr><td>M5</td><td id="m5">—</td><td><span class="status">WAIT</span></td></tr></table>
+<h2 style="margin-top:18px">TRADE PLAN</h2>
+<table><tr><td>Bias / setup</td><td id="direction">—</td></tr><tr><td>Buy entry reference</td><td id="buyEntry">—</td></tr><tr><td>Buy SL</td><td id="buySL">—</td></tr><tr><td>Buy TP1 / TP2 / TP3</td><td id="buyTP">—</td></tr><tr><td>Sell entry reference</td><td id="sellEntry">—</td></tr><tr><td>Sell SL</td><td id="sellSL">—</td></tr><tr><td>Sell TP1 / TP2 / TP3</td><td id="sellTP">—</td></tr><tr><td>Plan status</td><td id="planStatus">Indicative only · wait confirmation</td></tr></table>
+<div class="foot">Support/resistance show up to three nearest swing levels from H1, H4 and Daily. If H1 breaks, check the next H4/Daily reference. SL uses instrument-specific minimum distance (Gold 70 pips; FX 20 pips) while respecting wider structure; setups above the preferred maximum are flagged. TP follows opposing zone boundaries: TP1 at the first opposing zone edge, TP2/TP3 at the next zones; R multiples are shown for reference only. Wait for H1/H4 context and M15 + M5 confirmation. Scanner does not place trades.</div>
+</aside>
+</div>
+<div class="layout">
+<section class="card"><h2>SCANNER RESULTS · WATCHLIST</h2><table><thead><tr><th>PAIR</th><th>BIAS</th><th>PRICE</th><th>ZONE / STATUS</th></tr></thead><tbody id="watchlist"><tr><td colspan="4" class="muted">Connect API key and scan to populate.</td></tr></tbody></table></section>
+<section class="card"><h2>FUNDAMENTAL RADAR · MANUAL CONTEXT</h2>
+<div class="newsrow"><span>USD macro bias</span><select id="usdBias"><option value="neutral">Neutral</option><option value="bull">Bullish</option><option value="bear">Bearish</option></select></div>
+<div class="newsrow"><span>GBP macro bias</span><select id="gbpBias"><option value="neutral">Neutral</option><option value="bull">Bullish</option><option value="bear">Bearish</option></select></div>
+<div class="newsrow"><span>JPY macro bias</span><select id="jpyBias"><option value="neutral">Neutral</option><option value="bull">Bullish</option><option value="bear">Bearish</option></select></div>
+<div class="newsrow"><span>AUD macro bias</span><select id="audBias"><option value="neutral">Neutral</option><option value="bull">Bullish</option><option value="bear">Bearish</option></select></div>
+<div class="newsrow"><span>CAD macro bias</span><select id="cadBias"><option value="neutral">Neutral</option><option value="bull">Bullish</option><option value="bear">Bearish</option></select></div>
+<label class="small"><input type="checkbox" id="newsRisk" style="width:auto"> High-impact news nearby — block new confirmation</label>
+<div class="foot">Fundamental inputs are manual placeholders, not a live economic calendar. Update bias from verified central-bank decisions, CPI, NFP, PCE, GDP and scheduled releases before trading.</div>
+</section>
+</div>
+<section class="card" id="settings" style="margin-top:14px"><h2>DATA CONNECTION</h2>
+<div class="settings"><div><label class="small">Twelve Data API key</label><input id="apiKey" type="password" placeholder="Paste your API key"></div><div><label class="small">Refresh interval</label><select id="refresh"><option value="0">Manual only</option><option value="900" selected>15 minutes</option><option value="1800">30 minutes</option></select></div></div>
+<div class="actions"><button class="active" onclick="saveKey()">Save key in this browser</button><button onclick="scanAll()">Scan selected pair</button><button onclick="scanAll(true)">Scan all pairs</button></div>
+<div class="foot">XAU/USD feed: JustMarkets MT5 via Cloudflare bridge (no Twelve Data key needed for gold). Other six pairs: Twelve Data REST API. Free-plan mode spaces uncached Twelve Data requests by about 9 seconds, scans timeframes sequentially, and caches candles by pair/timeframe. A full scan can take several minutes. The Twelve Data key is stored locally in this browser and sent to Twelve Data; do not use a restricted/private key on a shared device. GitHub Pages cannot hide a server API secret. Provider quotas and symbol coverage still apply. Keep the MT5 terminal and read-only EA running for fresh gold data.</div>
+<div class="small" id="feedStatus" role="status">No data connection yet.</div>
+</section>
+<div class="foot">ALI FOREX RADAR is an analytical aid, not financial advice. Prices, technical levels and confirmations are not guaranteed. Always verify spread, execution, session liquidity and upcoming news with your broker. Risk management is essential.</div>
+</main>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const MT5_BRIDGE_URL="https://ali-market-bridge.faz-man58.workers.dev/latest?symbol=XAUUSD.m";
+const instruments=[
+{symbol:"XAU/USD",api:"XAU/USD",tv:"OANDA:XAUUSD",desc:"Gold / US Dollar",digits:2,pipSize:.10,minSLPips:70,maxSLPips:100},
+{symbol:"GBP/JPY",api:"GBP/JPY",tv:"OANDA:GBPJPY",desc:"British Pound / Japanese Yen",digits:3,pipSize:.01,minSLPips:20,maxSLPips:30},
+{symbol:"GBP/AUD",api:"GBP/AUD",tv:"OANDA:GBPAUD",desc:"British Pound / Australian Dollar",digits:4,pipSize:.0001,minSLPips:20,maxSLPips:30},
+{symbol:"GBP/USD",api:"GBP/USD",tv:"OANDA:GBPUSD",desc:"British Pound / US Dollar",digits:5,pipSize:.0001,minSLPips:20,maxSLPips:30},
+{symbol:"AUD/USD",api:"AUD/USD",tv:"OANDA:AUDUSD",desc:"Australian Dollar / US Dollar",digits:5,pipSize:.0001,minSLPips:20,maxSLPips:30},
+{symbol:"EUR/USD",api:"EUR/USD",tv:"OANDA:EURUSD",desc:"Euro / US Dollar",digits:5,pipSize:.0001,minSLPips:20,maxSLPips:30},
+{symbol:"USD/CAD",api:"USD/CAD",tv:"OANDA:USDCAD",desc:"US Dollar / Canadian Dollar",digits:5,pipSize:.0001,minSLPips:20,maxSLPips:30}
+];
+let selected=0, results={}, timer=null;
+const $=id=>document.getElementById(id);
+function fmt(n,d){return Number.isFinite(n)?n.toFixed(d):"—"}
+function set(id,v){$(id).textContent=v}
+function clock(){set("clock",new Date().toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour:"2-digit",minute:"2-digit"})+" MYT")}
+setInterval(clock,1000);clock();
+function renderPairs(){$("pairs").innerHTML=instruments.map((p,i)=>`<button class="${i===selected?'active':''}" onclick="selectPair(${i})">${p.symbol}</button>`).join("")}
+let chart=null,candleSeries=null,levelLines=[],chartResizeObserver=null;
+function loadChart(){
+ const host=$("priceChart");
+ if(!host)return;
+ if(chartResizeObserver){chartResizeObserver.disconnect();chartResizeObserver=null;}
+ if(chart){try{chart.remove()}catch(e){} chart=null;candleSeries=null;levelLines=[];}
+ host.innerHTML="";
+ if(!window.LightweightCharts){
+  host.innerHTML='<div style="padding:18px;color:#91a4b9">Chart library unavailable. Check internet connection.</div>';
+  set("feedStatus","Chart error: Lightweight Charts library did not load.");
+  return;
+ }
+ const w=Math.max(300,host.clientWidth||host.getBoundingClientRect().width||300);
+ const h=Math.max(260,host.clientHeight||host.getBoundingClientRect().height||380);
+ try{
+  chart=LightweightCharts.createChart(host,{
+   width:w,height:h,
+   layout:{background:{color:"#0b1726"},textColor:"#cbd8e6"},
+   grid:{vertLines:{color:"#1d3045"},horzLines:{color:"#1d3045"}},
+   rightPriceScale:{borderColor:"#26394e",visible:true,autoScale:true},
+   timeScale:{borderColor:"#26394e",timeVisible:true,secondsVisible:false,rightOffset:4},
+   crosshair:{mode:LightweightCharts.CrosshairMode.Normal}
+  });
+  candleSeries=chart.addCandlestickSeries({
+   upColor:"#25c98a",downColor:"#ff667a",borderUpColor:"#25c98a",
+   borderDownColor:"#ff667a",wickUpColor:"#25c98a",wickDownColor:"#ff667a"
+  });
+  chartResizeObserver=new ResizeObserver(()=>{
+   if(chart&&host.clientWidth>0&&host.clientHeight>0){
+    chart.applyOptions({width:host.clientWidth,height:host.clientHeight});
+   }
+  });
+  chartResizeObserver.observe(host);
+  const r=results[selected],tf=$("tvframe").value;
+  if(r&&r.chartData&&r.chartData[tf])drawChartData(r.chartData[tf],r);
+ }catch(err){
+  host.innerHTML='<div style="padding:18px;color:#ff667a">Chart initialization failed: '+String(err.message||err)+'</div>';
+  set("feedStatus","Chart initialization error: "+String(err.message||err));
+ }
+}
+function candleTimeToUnix(value){
+ // Twelve Data commonly returns "YYYY-MM-DD HH:mm:ss". Safari/iOS does not
+ // reliably parse that non-ISO format, so parse its parts explicitly.
+ if(typeof value==="number")return value>1e12?Math.floor(value/1000):Math.floor(value);
+ if(typeof value!=="string")return NaN;
+ const raw=value.trim();
+ const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/);
+ if(m)return Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])/1000);
+ const parsed=Date.parse(raw);
+ return Number.isFinite(parsed)?Math.floor(parsed/1000):NaN;
+}
+function drawChartData(data,r){
+ if(!Array.isArray(data)){
+  set("feedStatus",`Chart error: no candle array for timeframe ${$("tvframe").value}.`);
+  return;
+ }
+ if(!chart||!candleSeries)loadChart();
+ if(!chart||!candleSeries){
+  set("feedStatus","Chart error: chart or candlestick series is unavailable.");
+  return;
+ }
+ const byTime=new Map();
+ let rejected=0;
+ data.forEach(c=>{
+  const time=candleTimeToUnix(c.time);
+  const open=Number(c.open),high=Number(c.high),low=Number(c.low),close=Number(c.close);
+  if(Number.isFinite(time)&&time>0&&[open,high,low,close].every(Number.isFinite)&&
+     [open,high,low,close].every(v=>v>0)&&high>=Math.max(open,close)&&low<=Math.min(open,close)){
+   byTime.set(Math.floor(time),{time:Math.floor(time),open,high,low,close});
+  }else rejected++;
+ });
+ const mapped=[...byTime.values()].sort((a,b)=>a.time-b.time);
+ if(!mapped.length){
+  set("feedStatus",`Chart error: 0 valid candles. Received ${data.length}; rejected ${rejected}; TF ${$("tvframe").value}.`);
+  return;
+ }
+ try{
+  candleSeries.setData(mapped);
+  levelLines.forEach(x=>{try{candleSeries.removePriceLine(x)}catch(e){}});
+  levelLines=[];
+  const add=(price,title,color,style)=>{
+   price=Number(price);
+   if(Number.isFinite(price)&&price>0)levelLines.push(candleSeries.createPriceLine({price,title,color,lineWidth:2,lineStyle:style,axisLabelVisible:true}));
+  };
+  (r.levels||[]).forEach(l=>add(l.price,`${l.tf} ${l.kind}`,l.kind==="SUPPORT"?"#25c98a":"#ff667a",l.tf==="D1"?0:l.tf==="H4"?2:1));
+  chart.timeScale().fitContent();
+  chart.priceScale("right").applyOptions({autoScale:true});
+  const host=$("priceChart");
+  const resize=()=>{
+   if(chart&&host.clientWidth>0&&host.clientHeight>0){
+    chart.applyOptions({width:host.clientWidth,height:host.clientHeight});
+    chart.timeScale().fitContent();
+   }
+  };
+  if(window.requestAnimationFrame)requestAnimationFrame(resize);else resize();
+  set("feedStatus",`Chart loaded: ${mapped.length} candles · ${$("tvframe").value} · rejected ${rejected} · ${new Date(mapped[0].time*1000).toLocaleString("en-MY")}`);
+ }catch(err){
+  set("feedStatus",`Chart render error: ${String(err.message||err)}`);
+ }
+}
+function selectPair(i){selected=i;renderPairs();loadChart();renderResult(results[i]);}
+function saveKey(){localStorage.setItem("aliForexApiKey",$("apiKey").value.trim());set("feedStatus","API key saved in this browser.");}
+function ema(values,period){if(values.length<period)return null;let k=2/(period+1),e=values.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=period;i<values.length;i++)e=values[i]*k+e*(1-k);return e}
+function atr(candles,period=14){if(candles.length<period+1)return null;let trs=[];for(let i=1;i<candles.length;i++){let c=candles[i],p=candles[i-1];trs.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)))}return trs.slice(-period).reduce((a,b)=>a+b,0)/period}
+function rsi(vals,period=14){if(vals.length<period+1)return null;let gains=0,loss=0;for(let i=vals.length-period;i<vals.length;i++){let d=vals[i]-vals[i-1];if(d>0)gains+=d;else loss-=d}let rs=(gains/period)/((loss/period)||1e-9);return 100-100/(1+rs)}
+function pivots(cs){let highs=[],lows=[];for(let i=2;i<cs.length-2;i++){let c=cs[i];if(c.high>cs[i-1].high&&c.high>cs[i-2].high&&c.high>=cs[i+1].high&&c.high>=cs[i+2].high)highs.push(c.high);if(c.low<cs[i-1].low&&c.low<cs[i-2].low&&c.low<=cs[i+1].low&&c.low<=cs[i+2].low)lows.push(c.low)}return{highs,lows}}
+function nearestLevels(candles,price,atrv,tf){
+ const recent=candles.slice(-Math.min(candles.length,tf==="D1"?100:180));
+ const pv=pivots(recent),width=Math.max(atrv*.12,price*.00008);
+ let lows=pv.lows.filter(v=>v<price-width*.15).sort((a,b)=>b-a);
+ let highs=pv.highs.filter(v=>v>price+width*.15).sort((a,b)=>a-b);
+ if(!lows.length){const v=recent.slice(-30).map(c=>c.low).filter(v=>v<price-width*.15);if(v.length)lows=[Math.max(...v)];}
+ if(!highs.length){const v=recent.slice(-30).map(c=>c.high).filter(v=>v>price+width*.15);if(v.length)highs=[Math.min(...v)];}
+ return {
+  supports:lows.slice(0,6).map(v=>({lo:v-width,hi:v+width,price:v,tf,estimated:pv.lows.length===0})),
+  resistances:highs.slice(0,6).map(v=>({lo:v-width,hi:v+width,price:v,tf,estimated:pv.highs.length===0}))
+ };
+}
+function aggregateDaily(h4){
+ const days=new Map();
+ for(const c of h4){
+  const stamp=candleTimeToUnix(c.time);
+  const day=new Date(stamp*1000).toISOString().slice(0,10);
+  if(!days.has(day))days.set(day,{time:day,open:c.open,high:c.high,low:c.low,close:c.close});
+  else {const d=days.get(day);d.high=Math.max(d.high,c.high);d.low=Math.min(d.low,c.low);d.close=c.close;}
+ }
+ return [...days.values()];
+}
+function fmtZone(z,d){return z?`${fmt(z.lo,d)} – ${fmt(z.hi,d)}`:"Not detected"}
+function makePlan(entryZone,targetZones,atrv,direction,instrument){
+ if(!entryZone)return null;
+ const entry=entryZone.price;
+ const pipSize=instrument.pipSize;
+ const minRisk=instrument.minSLPips*pipSize;
+ const maxRisk=instrument.maxSLPips*pipSize;
+ // Keep the stop beyond the zone and never make it tighter than the
+ // instrument-specific minimum distance.
+ const buffer=Math.max(atrv*.25,pipSize*2);
+ const structuralSL=direction==="BUY"?entryZone.lo-buffer:entryZone.hi+buffer;
+ const structuralRisk=Math.abs(entry-structuralSL);
+ const risk=Math.max(structuralRisk,minRisk);
+ const sl=direction==="BUY"?entry-risk:entry+risk;
+ // If structure requires more than the preferred maximum, flag and wait;
+ // do not squeeze the stop closer just to fit the preferred range.
+ const tooWide=risk>maxRisk;
+ const candidates=Array.isArray(targetZones)?targetZones:[];
+ // Take the next genuine opposing support/resistance levels in price order.
+ // Do not replace distant structure with artificial R-multiple targets.
+ // Use the near edge of each opposing zone as the take-profit target:
+ // BUY exits at the lower edge of resistance; SELL exits at the upper edge of support.
+ const structural=candidates
+  .filter(z=>z&&Number.isFinite(Number(direction==="BUY"?z.lo:z.hi)))
+  .map(z=>({...z,target:Number(direction==="BUY"?z.lo:z.hi)}))
+  .filter(z=>direction==="BUY"?z.target>entry:z.target<entry)
+  .sort((x,y)=>direction==="BUY"?x.target-y.target:y.target-x.target);
+ const tolerance=Math.max(atrv*.12,Math.abs(entry)*.00008);
+ const unique=[];
+ for(const z of structural){
+  if(!unique.some(v=>Math.abs(v.target-z.target)<=tolerance))unique.push(z);
+ }
+ const chosen=unique.slice(0,3).map(z=>z.target);
+ const rr=chosen.map(t=>(Math.abs(t-entry)/risk).toFixed(1)+"R").join(" / ");
+
+ return {entry,sl,tp1:chosen[0]??null,tp2:chosen[1]??null,tp3:chosen[2]??null,tooWide,
+  riskPips:risk/pipSize,minSLPips:instrument.minSLPips,maxSLPips:instrument.maxSLPips,
+  tpSource:chosen.length?"OPPOSING ZONE EDGE":"NO OPPOSING LEVEL",
+  rr};
+}
+function candleConfirm(cs,dir){if(cs.length<3)return false;let a=cs.at(-2),b=cs.at(-1),range=b.high-b.low;if(!range)return false;let bullEng=b.close>b.open&&a.close<a.open&&b.close>a.open&&b.open<a.close;let bearEng=b.close<b.open&&a.close>a.open&&b.close<a.open&&b.open>a.close;let bullReject=b.close>b.open&&(Math.min(b.open,b.close)-b.low)>range*.45;let bearReject=b.close<b.open&&(b.high-Math.max(b.open,b.close))>range*.45;return dir==="BUY"?(bullEng||bullReject):(bearEng||bearReject)}
+// Free-tier protection: sequential requests, a safe pause between calls, and per-symbol/timeframe cache.
+const candleCache=new Map();
+let lastApiCall=0, scanBusy=false;
+const CACHE_TTL={"4h":4*60*60*1000,"1h":60*60*1000,"15min":15*60*1000,"5min":5*60*1000};
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function candles(symbol,interval,key){
+ const cacheKey=symbol+"|"+interval;
+ const cached=candleCache.get(cacheKey);
+ if(cached && Date.now()-cached.time<CACHE_TTL[interval]) return cached.data;
+ const pause=Math.max(0,9000-(Date.now()-lastApiCall));
+ if(pause){
+  set("feedStatus",`Free plan pacing: waiting ${Math.ceil(pause/1000)}s before next request…`);
+  await sleep(pause);
+ }
+ const url=`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=205&apikey=${encodeURIComponent(key)}`;
+ lastApiCall=Date.now();
+ const response=await fetch(url);
+ const payload=await response.json();
+ if(!response.ok || payload.status==="error" || !payload.values) throw Error(payload.message||"Candle feed error");
+ const data=payload.values.reverse()
+  .map(x=>({open:+x.open,high:+x.high,low:+x.low,close:+x.close,time:x.datetime}))
+  .filter(x=>[x.open,x.high,x.low,x.close].every(Number.isFinite));
+ candleCache.set(cacheKey,{time:Date.now(),data});
+ return data;
+}
+function calc(p,sets,livePrice=null){
+ const h4=sets["4h"],h1=sets["1h"],m15=sets["15min"],m5=sets["5min"];
+ const d1=Array.isArray(sets["1d"])&&sets["1d"].length?sets["1d"]:aggregateDaily(h4);
+ const close1=h1.map(c=>c.close),close4=h4.map(c=>c.close),price=Number.isFinite(livePrice)&&livePrice>0?livePrice:close1.at(-1);
+ const a=atr(h1)||atr(m15);
+ if(!a)throw Error("Not enough candles");
+ const e50=ema(close1,50),e200=ema(close1,200),e50h4=ema(close4,50),e200h4=ema(close4,200);
+ const trend1=e50>e200?"BULLISH":e50<e200?"BEARISH":"NEUTRAL";
+ const trend4=e50h4>e200h4?"BULLISH":e50h4<e200h4?"BEARISH":"NEUTRAL";
+ const daily=nearestLevels(d1,price,atr(d1)||a,"D1");
+ const four=nearestLevels(h4,price,atr(h4)||a,"H4");
+ const one=nearestLevels(h1,price,a,"H1");
+ // Merge overlapping/near-identical levels across timeframes.
+ const mergeLevels=(items,kind)=>{
+  const sorted=[...items].filter(z=>z&&Number.isFinite(Number(z.price)))
+   .sort((x,y)=>kind==="SUPPORT"?y.price-x.price:x.price-y.price);
+  const merged=[],tolerance=Math.max(a*.18,price*.00012);
+  for(const z of sorted){
+   const match=merged.find(m=>Math.abs(m.price-z.price)<=tolerance||(m.lo<=z.hi&&z.lo<=m.hi));
+   if(match){
+    if(!match.tfs.includes(z.tf))match.tfs.push(z.tf);
+    match.estimated=match.estimated&&!!z.estimated;
+    // Keep the nearest level's own zone width; don't create an oversized merged zone.
+    if(Math.abs(z.price-price)<Math.abs(match.price-price)){
+     match.price=z.price;match.lo=z.lo;match.hi=z.hi;
+    }
+   }else merged.push({...z,tfs:[z.tf]});
+  }
+  return merged.sort((x,y)=>Math.abs(x.price-price)-Math.abs(y.price-price)).slice(0,3);
+ };
+ const supports=mergeLevels([...one.supports,...four.supports,...daily.supports],"SUPPORT");
+ const resistances=mergeLevels([...one.resistances,...four.resistances,...daily.resistances],"RESISTANCE");
+ const support=supports[0]||null,resistance=resistances[0]||null;
+ const bz=support?{lo:support.lo,hi:support.hi,price:support.price,tf:support.tf}:null;
+ const sz=resistance?{lo:resistance.lo,hi:resistance.hi,price:resistance.price,tf:resistance.tf}:null;
+ const inBuy=bz&&price>=bz.lo&&price<=bz.hi,inSell=sz&&price>=sz.lo&&price<=sz.hi;
+ const m15buy=candleConfirm(m15,"BUY"),m5buy=candleConfirm(m5,"BUY"),m15sell=candleConfirm(m15,"SELL"),m5sell=candleConfirm(m5,"SELL");
+ const direction=inBuy&&trend1==="BULLISH"&&trend4!=="BEARISH"&&m15buy?"BUY":inSell&&trend1==="BEARISH"&&trend4!=="BULLISH"&&m15sell?"SELL":"WAIT";
+ const missedBuy=!inBuy&&bz&&price>bz.hi&&trend1==="BULLISH"&&trend4!=="BEARISH"&&m15buy;
+ const missedSell=!inSell&&sz&&price<sz.lo&&trend1==="BEARISH"&&trend4!=="BULLISH"&&m15sell;
+ const radarState=inBuy?"ZONE TOUCHED · WAIT CONFIRMATION":inSell?"ZONE TOUCHED · WAIT CONFIRMATION":direction==="BUY"||direction==="SELL"?"CONFIRMED · ENTRY OPPORTUNITY":missedBuy||missedSell?"MISSED · WAIT FOR PULLBACK":"WAIT FOR ZONE";
+ const score=Math.min(100,Math.round((trend1===trend4?25:12)+((inBuy||inSell)?25:0)+((m15buy||m15sell)?20:0)+((m5buy||m5sell)?20:0)+(rsi(close1)!==null?10:0)));
+ const buyPlan=makePlan(bz,resistances,a,"BUY",p),sellPlan=makePlan(sz,supports,a,"SELL",p);
+ const levels=[
+  ...supports.map(z=>({price:z.price,tf:z.tfs.join("/"),kind:"SUPPORT"})),
+  ...resistances.map(z=>({price:z.price,tf:z.tfs.join("/"),kind:"RESISTANCE"}))
+ ];
+ const state=price<=(bz?.hi??-Infinity)?"SUPPORT AREA":price>=(sz?.lo??Infinity)?"RESISTANCE AREA":"BETWEEN LEVELS";
+ return {price,trend1,trend4,bz,sz,support,resistance,supports,resistances,inBuy,inSell,m15buy,m5buy,m15sell,m5sell,direction,radarState,missedBuy,missedSell,score,atr:a,rsi:rsi(close1),buyPlan,sellPlan,levels,zoneState:state,chartData:{"5":m5,"15":m15,"60":h1,"240":h4,"D":d1}};
+}
+function renderResult(r){
+ const p=instruments[selected];set("pairname",p.symbol);set("pairdesc",p.desc);set("radarpair",p.symbol);
+ if(r)set("chartSource",r.feedLabel==="JustMarkets MT5"?"ALI chart · JustMarkets MT5":"ALI chart · Twelve Data");
+ else set("chartSource",selected===0?"ALI chart · JustMarkets MT5":"ALI chart · Twelve Data");
+ if(!r){set("price","—");set("change","Connect API key and scan");set("trend","—");set("score","— / 100");set("buyzone","Waiting for candles");set("sellzone","Waiting for candles");set("signal","DATA REQUIRED");return;}
+ const d=p.digits;
+ set("price",fmt(r.price,d));set("change",r.feedLabel==="JustMarkets MT5"?`MT5 bid ${fmt(r.bid,d)} · ask ${fmt(r.ask,d)}${r.feedAge!==null?` · snapshot ${r.feedAge}s ago`:""}`:`${r.feedLabel||"Market feed"} · RSI ${fmt(r.rsi,1)} · ATR ${fmt(r.atr,d)}`);
+ set("trend",r.trend1+" / "+r.trend4);set("score",r.score+" / 100");
+ set("scorehint",r.score>=70?"Strong technical confluence":r.score>=50?"Moderate confluence":"Weak / incomplete confluence");
+ set("buyzone",fmtZone(r.bz,d));set("sellzone",fmtZone(r.sz,d));
+ const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")} ${z.estimated?"· EST. SWING":"· SWING"}</span><b>${fmt(z.price,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No level found</span></div>`;
+ $("supportList").innerHTML=renderLevels(r.supports,"SUPPORT");
+ $("resistanceList").innerHTML=renderLevels(r.resistances,"RESISTANCE");
+ set("zoneState",`${r.zoneState} · nearest: ${r.support?r.support.tf+" support":"—"} / ${r.resistance?r.resistance.tf+" resistance":"—"}`);
+ const blocked=$("newsRisk").checked;
+ set("signal",blocked?"NEWS RISK · WAIT":r.radarState);
+ set("h4",r.trend4);set("h1",r.trend1);
+ set("m15",r.m15buy?"Bullish rejection/engulf":r.m15sell?"Bearish rejection/engulf":"No valid candle");
+ set("m5",r.m5buy?"Bullish rejection/engulf":r.m5sell?"Bearish rejection/engulf":"No valid candle");
+ set("direction",blocked?"NEWS RISK · WAIT":r.direction==="WAIT"?"WAIT FOR CONFIRMATION":r.direction+" CONFIRMED");
+ const b=r.buyPlan,s=r.sellPlan;
+ set("buyEntry",b?fmt(b.entry,d):"—");set("buySL",b?fmt(b.sl,d):"—");
+ set("buyTP",b?[b.tp1,b.tp2,b.tp3].filter(v=>v!==null&&v!==undefined).map(v=>fmt(v,d)).join(" / ")||"No opposing resistance found":"—");
+ set("sellEntry",s?fmt(s.entry,d):"—");set("sellSL",s?fmt(s.sl,d):"—");
+ set("sellTP",s?[s.tp1,s.tp2,s.tp3].filter(v=>v!==null&&v!==undefined).map(v=>fmt(v,d)).join(" / ")||"No opposing support found":"—");
+ set("planStatus",`${b?.tooWide?"BUY SL TOO WIDE · WAIT":""}${b?.tooWide&&s?.tooWide?" / ":""}${s?.tooWide?"SELL SL TOO WIDE · WAIT":""}${(b?.tooWide||s?.tooWide)?" · ":""}SL BUY ${b?b.riskPips.toFixed(1)+" pips":"—"} / SELL ${s?s.riskPips.toFixed(1)+" pips":"—"} · TP: ${b?.tpSource||"—"} / ${s?.tpSource||"—"} · RR BUY ${b?.rr||"—"} · SELL ${s?.rr||"—"} · M15 primary / M5 support`);
+ drawChartData(r.chartData[$("tvframe").value],r);
+}
+async function mt5GoldCandles(){
+ const response=await fetch(MT5_BRIDGE_URL,{cache:"no-store"});
+ if(!response.ok)throw Error(`MT5 bridge HTTP ${response.status}`);
+ const snap=await response.json();
+ if(!snap||snap.source!=="mt5"||snap.symbol!=="XAUUSD.m"||!snap.timeframes)throw Error("MT5 snapshot format is not valid");
+ const tfMap={M5:"5min",M15:"15min",H1:"1h",H4:"4h",D1:"1d"};
+ const data={};
+ for(const [key,target] of Object.entries(tfMap)){
+  const rows=snap.timeframes[key];
+  if(!Array.isArray(rows)||!rows.length)throw Error(`MT5 ${key} candles are empty`);
+  data[target]=rows.map(c=>({
+   time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),
+   close:Number(c.close),tick_volume:Number(c.tick_volume||0),spread:Number(c.spread||0)
+  })).filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite))
+    .sort((a,b)=>a.time-b.time);
+  if(!data[target].length)throw Error(`MT5 ${key} candles are invalid`);
+ }
+ const bid=Number(snap.bid),ask=Number(snap.ask);
+ const price=Number.isFinite(bid)&&Number.isFinite(ask)&&bid>0&&ask>0
+  ?(bid+ask)/2:data["5min"].at(-1).close;
+ return {data,price,snapshot:snap};
+}
+async function scanOne(i){
+ const p=instruments[i];
+ let out;
+ if(i===0){
+  set("feedStatus","Connecting to JustMarkets MT5 via Cloudflare bridge…");
+  const mt5=await mt5GoldCandles();
+  out=calc(p,mt5.data,mt5.price);
+  const received=mt5.snapshot.received_at?Date.parse(mt5.snapshot.received_at):NaN;
+  const age=Number.isFinite(received)?Math.max(0,Math.round((Date.now()-received)/1000)):null;
+  out.feedLabel="JustMarkets MT5";
+  out.feedAge=age;
+  out.bid=Number(mt5.snapshot.bid);
+  out.ask=Number(mt5.snapshot.ask);
+  set("feedStatus",`XAU/USD · JustMarkets MT5 · bid ${fmt(out.bid,2)} / ask ${fmt(out.ask,2)}${age!==null?` · snapshot ${age}s ago`:""}`);
+ }else{
+  const key=localStorage.getItem("aliForexApiKey");
+  if(!key) throw Error("Please add your Twelve Data API key first.");
+  const intervals=["4h","1h","15min","5min"],data={};
+  for(const tf of intervals){
+   set("feedStatus",`Scanning ${p.symbol} · ${tf} (free-plan paced)…`);
+   data[tf]=await candles(p.api,tf,key);
+  }
+  out=calc(p,data);
+  out.feedLabel="Twelve Data";
+  set("feedStatus",`Updated ${p.symbol} from Twelve Data.`);
+ }
+ results[i]=out;
+ renderWatchlist();
+ if(i===selected) renderResult(out);
+ return out;
+}
+async function scanAll(all=false){
+ if(scanBusy){set("feedStatus","Scan already running. Please wait for it to finish.");return;}
+ scanBusy=true;
+ try{
+  const targets=all?instruments.map((_,i)=>i):[selected];
+  for(const i of targets){
+   try{
+    await scanOne(i);
+    set("feedStatus",`Updated ${instruments[i].symbol}. Fresh candles are cached; next pair will be paced automatically.`);
+   }catch(e){
+    set("feedStatus",`${instruments[i].symbol}: ${e.message}. Scan paused; wait before retrying.`);
+    break;
+   }
+  }
+  renderWatchlist();
+ }finally{scanBusy=false;}
+}
+function renderWatchlist(){$("watchlist").innerHTML=instruments.map((p,i)=>{let r=results[i];return `<tr><td><button onclick="selectPair(${i})">${p.symbol}</button></td><td>${r?r.trend1:"—"}</td><td>${r?fmt(r.price,p.digits):"—"}</td><td>${r?(r.direction!=="WAIT"?r.direction+" CONFIRMED":r.inBuy?"BUY ZONE · WAIT":r.inSell?"SELL ZONE · WAIT":"WAIT"):"Not scanned"}</td></tr>`}).join("")}
+function setTimer(){if(timer)clearInterval(timer);let s=+$("refresh").value;if(s)timer=setInterval(()=>scanAll(false),s*1000)}
+$("refresh").addEventListener("change",setTimer);$("newsRisk").addEventListener("change",()=>renderResult(results[selected]));
+$("apiKey").value=localStorage.getItem("aliForexApiKey")||"";renderPairs();loadChart();setTimer();
+</script>
+</body></html>
