@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<title>ALI FOREX RADAR · Gold Test Bench</title>
+<style>
+:root{--bg:#08111f;--panel:#101d2d;--line:#26394e;--muted:#91a4b9;--text:#e8f0f8;--teal:#27d3b2;--green:#25c98a;--red:#ff667a;--gold:#f2c66d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#142d48 0,transparent 35%),var(--bg);color:var(--text);font:14px system-ui,Arial}
+header{padding:17px 20px;border-bottom:1px solid var(--line);background:#08111fee;position:sticky;top:0;z-index:2}
+.brand{font-size:19px;font-weight:850;letter-spacing:1.5px}.brand span{color:var(--teal)}.sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:4px}
+main{max-width:1100px;margin:auto;padding:16px}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.card{background:linear-gradient(145deg,#122237,#0e1a2a);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}
+h2{font-size:13px;margin:0 0 12px;letter-spacing:.5px}.k{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}.v{font-size:21px;font-weight:800;margin-top:5px}.small{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px}
+button{background:#0b1726;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 13px;font:inherit;font-size:12px;cursor:pointer}button.primary{border-color:var(--teal);color:var(--teal)}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:11px}
+#chart{height:350px;background:#0b1726;border-radius:9px;overflow:hidden}
+.zone{display:flex;justify-content:space-between;gap:10px;padding:10px;border-radius:8px;margin:7px 0;font-size:12px}.buy{background:#103629;border:1px solid #1c7858}.sell{background:#3a202b;border:1px solid #87404d}.neutral{background:#17283a;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:8px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:500}
+.good{color:var(--green)}.warn{color:var(--gold)}.bad{color:var(--red)}
+@media(max-width:650px){.grid{grid-template-columns:1fr}#chart{height:290px}main{padding:11px}}
+</style>
+</head>
+<body>
+<header><div class="brand">ALI <span>FOREX RADAR</span></div><div class="sub">XAUUSD · ISOLATED GOLD BREAKOUT TEST BENCH · READ ONLY</div></header>
+<main>
+ <div class="row">
+  <button class="primary" id="connect">Connect MT5 Gold Feed</button>
+  <button id="analyse">Analyse latest snapshot</button>
+  <span class="pill" id="feed">Not connected</span>
+ </div>
+ <div class="small">Uses the existing JustMarkets MT5 → Cloudflare read-only bridge. This is a separate test page; it does not change the live scanner and cannot place trades.</div>
+ <section class="grid">
+  <div class="card"><div class="k">XAUUSD market price</div><div class="v" id="price">—</div><div class="small" id="quote">Waiting for MT5 data</div></div>
+  <div class="card"><div class="k">Gold breakout status</div><div class="v" id="breakout">WAITING</div><div class="small" id="breakoutDetail">M15 early warning · H1 confirmation · retest validation</div></div>
+  <div class="card"><h2>SUPPORT ZONES</h2><div id="supports" class="small">Waiting for candles</div></div>
+  <div class="card"><h2>RESISTANCE ZONES</h2><div id="resistances" class="small">Waiting for candles</div></div>
+ </section>
+ <section class="card" style="margin-top:12px"><h2>GOLD CHART · M15</h2><div id="chart"></div><div class="small">Chart is from the same MT5 snapshot used by the calculations.</div></section>
+ <section class="grid">
+  <div class="card"><h2>TRADE PLAN REFERENCES</h2>
+   <table><tbody>
+    <tr><td>Buy entry (zone midpoint)</td><td id="buyEntry">—</td></tr>
+    <tr><td>Buy SL (structure + ATR)</td><td id="buySL">—</td></tr>
+    <tr><td>Buy risk</td><td id="buyRisk">—</td></tr>
+    <tr><td>Sell entry (zone midpoint)</td><td id="sellEntry">—</td></tr>
+    <tr><td>Sell SL (structure + ATR)</td><td id="sellSL">—</td></tr>
+    <tr><td>Sell risk</td><td id="sellRisk">—</td></tr>
+   </tbody></table>
+   <div class="small">Gold pip convention in this test: 1 pip = $0.10. SL beyond the zone uses 0.30 × H1 ATR, with a minimum $0.80 buffer. Risk above 100 pips is marked SKIP; this is a test threshold, not a universal trading rule.</div>
+  </div>
+  <div class="card"><h2>RULES CURRENTLY BEING TESTED</h2>
+   <table><tbody>
+    <tr><td>Wick only</td><td>Liquidity sweep / not breakout</td></tr>
+    <tr><td>M15 close outside zone</td><td>Early breakout</td></tr>
+    <tr><td>M15 close ≥ 0.20 × ATR(M15) beyond</td><td>Strong early breakout</td></tr>
+    <tr><td>H1 close outside zone</td><td>Confirmed breakout</td></tr>
+    <tr><td>Retest holds outside zone</td><td>Breakout validated</td></tr>
+    <tr><td>Close returns inside after break</td><td>Failed breakout</td></tr>
+   </tbody></table>
+   <div class="small">M15 and H1 use the last completed candle only. The currently forming candle is excluded to avoid premature signals.</div>
+  </div>
+ </section>
+ <section class="card" style="margin-top:12px">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">GOLD EVENT HISTORY · THIS BROWSER</h2><button id="clearHistory">Clear test history</button></div>
+  <div class="small" id="historyCount">No events recorded.</div>
+  <div style="overflow-x:auto"><table><thead><tr><th>Time MYT</th><th>Price</th><th>Event</th><th>Details</th></tr></thead><tbody id="history"><tr><td colspan="4">No events yet.</td></tr></tbody></table></div>
+ </section>
+ <div class="small" style="margin:14px 2px">Test limitations: swing zones are calculated from the candle history available in the MT5 snapshot. This page stores new events locally from the time it is used; it cannot recreate events that happened before the test was opened. No automatic execution, no guaranteed signals.</div>
+</main>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const BRIDGE="https://ali-market-bridge.faz-man58.workers.dev/latest?symbol=XAUUSD.m";
+let snap=null, sets=null, chart=null, series=null, latestAnalysis=null;
+const $=id=>document.getElementById(id);
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):"—";
+const pip=.10, HIST="aliGoldTestEventsV1";
+function atr(cs,n=14){
+ if(!cs||cs.length<n+1)return null;
+ const tr=[];
+ for(let i=1;i<cs.length;i++){const c=cs[i],p=cs[i-1];tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)))}
+ const tail=tr.slice(-n);return tail.reduce((s,x)=>s+x,0)/tail.length;
+}
+function pivots(cs){
+ const hi=[],lo=[];
+ for(let i=2;i<cs.length-2;i++){
+  const c=cs[i];
+  if(c.high>cs[i-1].high&&c.high>cs[i-2].high&&c.high>=cs[i+1].high&&c.high>=cs[i+2].high)hi.push(c.high);
+  if(c.low<cs[i-1].low&&c.low<cs[i-2].low&&c.low<=cs[i+1].low&&c.low<=cs[i+2].low)lo.push(c.low);
+ }
+ return {hi,lo};
+}
+function zoneWidth(atrValue){
+ // Total width = 0.22 ATR, clamped to $2-$5 (20-50 pips).
+ return Math.max(2,Math.min(5,atrValue*.22));
+}
+function makeZones(cs,price,tf){
+ const a=atr(cs)||atr(sets.H1)||1, w=zoneWidth(a)/2, p=pivots(cs);
+ const cluster=values=>{
+  const groups=[],tol=Math.max(.8,Math.min(2.5,a*.12));
+  [...values].sort((x,y)=>x-y).forEach(v=>{
+   let g=groups.find(z=>Math.abs(z.mean-v)<=tol);
+   if(!g){g={vals:[v],mean:v};groups.push(g)}
+   else{g.vals.push(v);g.mean=g.vals.reduce((s,x)=>s+x,0)/g.vals.length}
+  });
+  return groups.map(g=>({price:g.mean,touches:g.vals.length,tf,lo:g.mean-w,hi:g.mean+w}));
+ };
+ let supports=cluster(p.lo).filter(z=>z.price<price).sort((x,y)=>Math.abs(x.price-price)-Math.abs(y.price-price)).slice(0,4);
+ let resistances=cluster(p.hi).filter(z=>z.price>price).sort((x,y)=>Math.abs(x.price-price)-Math.abs(y.price-price)).slice(0,4);
+ if(!supports.length){const vals=cs.slice(-30).map(c=>c.low).filter(x=>x<price);if(vals.length){const v=Math.max(...vals);supports=[{price:v,lo:v-w,hi:v+w,touches:1,tf,estimated:true}]}}
+ if(!resistances.length){const vals=cs.slice(-30).map(c=>c.high).filter(x=>x>price);if(vals.length){const v=Math.min(...vals);resistances=[{price:v,lo:v-w,hi:v+w,touches:1,tf,estimated:true}]}}
+ return {supports,resistances};
+}
+function mergeZones(groups,kind,price){
+ const all=groups.flatMap(g=>g[kind]),out=[];
+ all.sort((x,y)=>Math.abs(x.price-price)-Math.abs(y.price-price));
+ for(const z of all){
+  const old=out.find(x=>Math.abs(x.price-z.price)<1.2||x.lo<=z.hi&&z.lo<=x.hi);
+  if(old){old.tfs=[...new Set([...old.tfs,z.tf])];old.touches+=z.touches}
+  else out.push({...z,tfs:[z.tf]});
+ }
+ return out.slice(0,3);
+}
+function breakout(m15,h1,buyZone,sellZone,a15){
+ const closed=m15.slice(0,-1),closedH1=h1.slice(0,-1),last=closed.at(-1),prev=closed.at(-2),lastH1=closedH1.at(-1);
+ if(!last)return {status:"WAITING FOR CLOSED M15",detail:"Not enough completed M15 candles.",key:null};
+ const buffer=Math.max(a15*.2,.1),recent=closed.slice(-12);
+ const test=(z,dir)=>{
+  if(!z)return null;
+  const edge=dir==="UP"?z.hi:z.lo;
+  const outside=c=>dir==="UP"?c.close>edge:c.close<edge;
+  const wick=c=>dir==="UP"?c.high>edge&&c.close<=edge:c.low<edge&&c.close>=edge;
+  let cross=-1;
+  for(let i=Math.max(1,recent.length-8);i<recent.length;i++)if(outside(recent[i])&&!outside(recent[i-1]))cross=i;
+  if(outside(last)){
+   const strong=dir==="UP"?last.close>=edge+buffer:last.close<=edge-buffer;
+   const h1ok=!!lastH1&&(dir==="UP"?lastH1.close>edge:lastH1.close<edge);
+   const retest=cross>=0&&recent.slice(cross+1).some(c=>dir==="UP"?c.low<=edge+buffer&&c.close>edge:c.high>=edge-buffer&&c.close<edge);
+   return {status:retest?"BREAKOUT VALIDATED":h1ok?"CONFIRMED BREAKOUT":strong?"STRONG EARLY BREAKOUT":"EARLY BREAKOUT",
+    detail:`${dir==="UP"?"Resistance":"Support"} edge ${fmt(edge)} · M15 close ${fmt(last.close)} · buffer ${fmt(buffer)} · ${retest?"retest held":h1ok?"H1 close confirmed":strong?"ATR buffer passed":"waiting H1/retest"}`,
+    key:`${dir}-${last.time}-${edge.toFixed(2)}`};
+  }
+  if(prev&&outside(prev)&&!outside(last))return {status:"FAILED BREAKOUT",detail:`${dir} break failed: latest completed M15 candle closed back inside.`,key:`FAILED-${dir}-${last.time}-${edge.toFixed(2)}`};
+  if(wick(last))return {status:"LIQUIDITY SWEEP / WICK ONLY",detail:`${dir} wick crossed the boundary but M15 did not close outside.`,key:null};
+  return null;
+ };
+ return test(sellZone,"UP")||test(buyZone,"DOWN")||{status:"NO BREAKOUT",detail:"No completed M15 close outside the nearest Gold zone.",key:null};
+}
+function stopPlan(z,dir,aH1){
+ if(!z)return null;
+ const buffer=Math.max(aH1*.30,.8),entry=z.price;
+ const sl=dir==="BUY"?z.lo-buffer:z.hi+buffer,risk=Math.abs(entry-sl),pips=risk/pip;
+ return {entry,sl,pips,bufferPips:buffer/pip,skip:pips>100};
+}
+function recordEvent(a,price){
+ if(!a||!a.key)return;
+ const hist=JSON.parse(localStorage.getItem(HIST)||"[]");
+ if(hist.some(x=>x.key===a.key))return;
+ hist.unshift({key:a.key,time:new Date().toISOString(),price,status:a.status,detail:a.detail});
+ localStorage.setItem(HIST,JSON.stringify(hist.slice(0,200)));renderHistory();
+}
+function renderHistory(){
+ const hist=JSON.parse(localStorage.getItem(HIST)||"[]");
+ $("historyCount").textContent=`${hist.length} events saved in this browser (max 200).`;
+ $("history").innerHTML=hist.length?hist.slice(0,50).map(x=>`<tr><td>${new Date(x.time).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour12:false})}</td><td>${fmt(x.price)}</td><td><b>${x.status}</b></td><td>${x.detail}</td></tr>`).join(""):'<tr><td colspan="4">No events yet.</td></tr>';
+}
+function drawChart(cs){
+ if(!window.LightweightCharts)return;
+ const host=$("chart");
+ if(!chart){chart=LightweightCharts.createChart(host,{width:host.clientWidth,height:host.clientHeight,layout:{background:{color:"#0b1726"},textColor:"#cbd8e6"},grid:{vertLines:{color:"#1d3045"},horzLines:{color:"#1d3045"}},timeScale:{timeVisible:true},rightPriceScale:{borderColor:"#26394e"}});series=chart.addCandlestickSeries({upColor:"#25c98a",downColor:"#ff667a",borderUpColor:"#25c98a",borderDownColor:"#ff667a",wickUpColor:"#25c98a",wickDownColor:"#ff667a"});new ResizeObserver(()=>chart.applyOptions({width:host.clientWidth,height:host.clientHeight})).observe(host)}
+ const rows=cs.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})).filter(c=>[c.time,c.open,c.high,c.low,c.close].every(Number.isFinite));
+ series.setData(rows);chart.timeScale().fitContent();
+}
+function analyse(){
+ if(!sets||!snap)throw Error("Connect to MT5 feed first.");
+ const price=(Number(snap.bid)+Number(snap.ask))/2,aH1=atr(sets.H1),a15=atr(sets.M15);
+ const d1=sets.D1,groups=[makeZones(sets.H1,price,"H1"),makeZones(sets.H4,price,"H4"),makeZones(d1,price,"D1")];
+ const supports=mergeZones(groups,"supports",price),resistances=mergeZones(groups,"resistances",price);
+ const bz=supports[0]||null,sz=resistances[0]||null,bo=breakout(sets.M15,sets.H1,bz,sz,a15);
+ const buy=stopPlan(bz,"BUY",aH1),sell=stopPlan(sz,"SELL",aH1);
+ latestAnalysis={price,supports,resistances,bz,sz,bo,buy,sell};
+ $("price").textContent=fmt(price);$("quote").textContent=`Bid ${fmt(Number(snap.bid))} · Ask ${fmt(Number(snap.ask))} · snapshot ${snap.received_at||"time unavailable"}`;
+ $("breakout").textContent=bo.status;$("breakoutDetail").textContent=bo.detail;
+ $("supports").innerHTML=supports.map((z,i)=>`<div class="zone buy"><span>${i+1}. ${z.tfs.join(" + ")} · ${z.touches} swing reactions</span><b>${fmt(z.lo)} – ${fmt(z.hi)}</b></div>`).join("")||"No support detected";
+ $("resistances").innerHTML=resistances.map((z,i)=>`<div class="zone sell"><span>${i+1}. ${z.tfs.join(" + ")} · ${z.touches} swing reactions</span><b>${fmt(z.lo)} – ${fmt(z.hi)}</b></div>`).join("")||"No resistance detected";
+ const show=(id,v)=>$(id).textContent=v?fmt(v):"—";
+ show("buyEntry",buy?.entry);show("buySL",buy?.sl);$("buyRisk").textContent=buy?`${buy.pips.toFixed(1)} pips · ${buy.skip?"SKIP · above 100 pips":"within test limit"}`:"—";
+ show("sellEntry",sell?.entry);show("sellSL",sell?.sl);$("sellRisk").textContent=sell?`${sell.pips.toFixed(1)} pips · ${sell.skip?"SKIP · above 100 pips":"within test limit"}`:"—";
+ drawChart(sets.M15);recordEvent(bo,price);
+}
+async function connect(){
+ $("feed").textContent="Connecting…";
+ const r=await fetch(BRIDGE,{cache:"no-store"});if(!r.ok)throw Error(`Bridge HTTP ${r.status}`);
+ snap=await r.json();if(snap.source!=="mt5"||snap.symbol!=="XAUUSD.m"||!snap.timeframes)throw Error("Unexpected MT5 snapshot");
+ const map={M5:"M5",M15:"M15",H1:"H1",H4:"H4",D1:"D1"};sets={};
+ for(const [k,v] of Object.entries(map)){
+  const rows=snap.timeframes[k];if(!Array.isArray(rows)||!rows.length)throw Error(`No ${k} candle data`);
+  sets[v]=rows.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)})).filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite)).sort((a,b)=>a.time-b.time);
+ }
+ $("feed").textContent=`Connected · ${sets.M15.length} M15 candles · ${snap.received_at||"timestamp unavailable"}`;
+ analyse();
+}
+$("connect").addEventListener("click",()=>connect().catch(e=>{$("feed").textContent="Error: "+e.message}));
+$("analyse").addEventListener("click",()=>{try{analyse()}catch(e){$("feed").textContent=e.message}});
+$("clearHistory").addEventListener("click",()=>{if(confirm("Clear Gold test history saved in this browser?")){localStorage.removeItem(HIST);renderHistory()}});
+renderHistory();
+</script>
+</body>
+</html>
