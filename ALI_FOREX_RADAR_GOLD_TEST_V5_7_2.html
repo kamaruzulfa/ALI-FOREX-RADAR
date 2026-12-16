@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08111f"><title>ALI FOREX RADAR · V5.7.1 Line Structure Zone Test</title>
+<style>
+:root{--bg:#08111f;--panel:#101d2d;--line:#26394e;--muted:#91a4b9;--text:#e8f0f8;--teal:#27d3b2;--green:#25c98a;--red:#ff667a;--gold:#f2c66d}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#142d48 0,transparent 35%),var(--bg);color:var(--text);font:14px system-ui,Arial}header{padding:17px 20px;border-bottom:1px solid var(--line);background:#08111fee;position:sticky;top:0;z-index:2}.brand{font-size:19px;font-weight:850;letter-spacing:1.5px}.brand span{color:var(--teal)}.sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:4px}main{max-width:1100px;margin:auto;padding:15px}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.card{background:linear-gradient(145deg,#122237,#0e1a2a);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}h2{font-size:13px;margin:0 0 12px;letter-spacing:.5px}.k{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}.v{font-size:21px;font-weight:800;margin-top:5px}.small{font-size:11px;color:var(--muted);line-height:1.55;margin-top:6px}button{background:#0b1726;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 13px;font:inherit;font-size:12px;cursor:pointer}button.primary{border-color:var(--teal);color:var(--teal)}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:11px}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--gold)}.zone{padding:11px;border-radius:9px;margin:8px 0}.major{background:#3a202b;border:1px solid #a64b5b}.entry{background:#382e19;border:1px solid #a47c35}.zoneprice{font-size:20px;font-weight:850;margin:5px 0}.tag{font-size:9px;border:1px solid currentColor;border-radius:99px;padding:3px 7px;display:inline-block}.major .tag{color:#ff8795}.entry .tag{color:#f2c66d}#chart{height:340px;background:#0b1726;border-radius:9px;overflow:hidden}.stats{display:flex;gap:8px;flex-wrap:wrap}.stats span{background:#0b1726;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:11px}@media(max-width:650px){.grid{grid-template-columns:1fr}#chart{height:300px}main{padding:10px}}
+</style></head><body>
+<header><div class="brand">ALI <span>FOREX RADAR</span></div><div class="sub">XAUUSD · V5.7.1 LINE STRUCTURE + MAJOR / ENTRY ZONE · READ ONLY TEST</div></header>
+<main>
+<div class="row"><button class="primary" id="connect">Connect MT5 Gold Feed</button><button id="analyse">Analyse latest snapshot</button><span class="pill" id="feed">Not connected</span></div>
+<div class="card" style="margin-top:12px"><div class="k">Feed freshness</div><div class="v" id="fresh">WAITING</div><div class="small" id="freshDetail">Signals remain disabled until a fresh MT5 snapshot is received.</div></div>
+<div class="small">Separate test page based on the V5.7 workflow. Read-only: no orders are placed and the production scanner / Worker / MT5 EA are not modified.</div>
+<section class="grid">
+<div class="card"><div class="k">Trend bias · H1 line structure</div><div class="v" id="bias">WAITING</div><div class="small" id="biasDetail">Waiting for confirmed HH / HL or LH / LL sequence.</div></div>
+<div class="card"><div class="k">Structure phase</div><div class="v" id="phase">WAITING</div><div class="small" id="phaseDetail">A break of the protected swing is an early shift; trend validation requires follow-through.</div></div>
+<div class="card"><div class="k">XAUUSD price</div><div class="v" id="price">—</div><div class="small" id="quote">Waiting for MT5 data</div></div>
+<div class="card"><div class="k">Temporary entry status</div><div class="v" id="entryStatus">WAITING</div><div class="small" id="entryDetail">Entry-zone break does not automatically reverse the major trend bias.</div></div>
+<div class="card" style="grid-column:1/-1"><h2>MAJOR TREND ZONE · STRUCTURE ORIGIN</h2><div id="majorZone" class="small">Waiting for candles</div></div>
+<div class="card" style="grid-column:1/-1"><h2>TEMPORARY ENTRY ZONE · LOWER-TIMEFRAME REFINEMENT</h2><div id="entryZone" class="small">Waiting for candles</div></div>
+<div class="card" style="grid-column:1/-1"><h2>LINE STRUCTURE READOUT</h2><div class="stats" id="swings"></div><div class="small" id="structureExplain">Line structure is derived from completed candle closes. Candle wicks are used only when refining the zone boundaries.</div></div>
+</section>
+<section class="card" style="margin-top:12px"><h2>GOLD CHART · M15</h2><div id="chart"></div><div class="small">Chart displays the MT5 M15 candles. Zone detection uses completed bars; the currently forming candle is excluded.</div></section>
+<section class="card" style="margin-top:12px"><h2>V5.7.1 RULES / TEST NOTES</h2><div class="small"><b>Line first:</b> detect major price turns from close-price pivots and displacement legs. <b>Major zone:</b> find only the first compact base immediately before the first significant displacement candle; do not merge later consolidation into the major zone. <b>Entry zone:</b> refine only inside the major zone using smaller candle bases on M15/M5. A temporary entry-zone break does not flip the major trend. A major trend shift needs a completed close through the protected structural swing; a confirmed reversal additionally looks for opposite swing progression (e.g. LH + LL for bearish, HH + HL for bullish). This is an experimental detector, not a backtested probability model.</div></section>
+<div class="small" style="margin:14px 2px">Test limits: the detector uses the history supplied by the existing MT5 bridge. If the bridge does not include enough bars or a timeframe, the page will show WAITING rather than invent a zone. Check results against the MT5 chart before using any level for a trade.</div>
+</main>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const BRIDGE='https://ali-market-bridge.faz-man58.workers.dev/latest?symbol=XAUUSD.m',MAXAGE=300000;
+let snap=null,tf={},chart=null,candleSeries=null;
+const $=id=>document.getElementById(id),fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
+function atr(cs,n=14){if(!cs||cs.length<n+1)return 1.5;let tr=[];for(let i=1;i<cs.length;i++){let c=cs[i],p=cs[i-1];tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)))}return tr.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,tr.length)}
+// Line-chart pivots are calculated from CLOSE values, not candle wicks.
+function linePivots(cs,left=2,right=2){let a=cs.slice(0,-1),hi=[],lo=[];for(let i=left;i<a.length-right;i++){let v=a[i].close,top=true,bot=true;for(let j=1;j<=left;j++){if(v<=a[i-j].close)top=false;if(v>=a[i-j].close)bot=false}for(let j=1;j<=right;j++){if(v<a[i+j].close)top=false;if(v>a[i+j].close)bot=false}if(top)hi.push({i,time:a[i].time,price:v});if(bot)lo.push({i,time:a[i].time,price:v})}return{hi,lo,closed:a}}
+function classifyLineStructure(cs){let p=linePivots(cs);if(p.hi.length<2||p.lo.length<2)return{bias:'RANGE / UNCLEAR',phase:'WAITING FOR SWINGS',p,detail:'Need at least two confirmed line swing highs and lows.'};let h0=p.hi.at(-2),h1=p.hi.at(-1),l0=p.lo.at(-2),l1=p.lo.at(-1);let hh=h1.price>h0.price,lh=h1.price<h0.price,hl=l1.price>l0.price,ll=l1.price<l0.price;let bias=hh&&hl?'BUY':lh&&ll?'SELL':'RANGE / TRANSITION';let phase=bias==='BUY'?'UPTREND VALIDATED':bias==='SELL'?'DOWNTREND VALIDATED':'STRUCTURE MIXED';let last=p.closed.at(-1),protectedLow=l1.price,protectedHigh=h1.price,early='NONE';if(bias==='BUY'&&last.close<protectedLow){early='EARLY BEARISH SHIFT';phase=early}if(bias==='SELL'&&last.close>protectedHigh){early='EARLY BULLISH SHIFT';phase=early}return{bias,phase,p,hh,lh,hl,ll,h0,h1,l0,l1,protectedLow,protectedHigh,early,detail:`Highs ${hh?'HH':lh?'LH':'mixed'} · Lows ${hl?'HL':ll?'LL':'mixed'}`}}
+// Major zone is anchored to the FIRST clear displacement from the selected line swing.
+// It uses only the candle immediately before that impulse, optionally merging one
+// adjacent compact candle. Later consolidation is deliberately excluded.
+function firstDisplacementBase(cs,pivot,side,atrV){
+ if(!Array.isArray(cs)||!pivot)return null;
+ const closed=cs.slice(0,-1),from=pivot.i+1,to=Math.min(closed.length-1,from+12);
+ let impulseIndex=-1;
+ for(let i=from;i<=to;i++){
+  const c=closed[i],body=Math.abs(c.close-c.open),range=c.high-c.low;
+  const aligned=side==='SELL'?c.close<c.open:c.close>c.open;
+  const broke=side==='SELL'?c.close<closed[i-1].low:c.close>closed[i-1].high;
+  if(aligned&&body>=atrV*.55&&range>=atrV*.75&&broke){impulseIndex=i;break;}
+ }
+ if(impulseIndex<0)return null;
+ const base=closed[impulseIndex-1];if(!base)return null;
+ let chosen=[base];
+ const prior=closed[impulseIndex-2];
+ if(prior){
+  const combinedLo=Math.min(prior.low,base.low),combinedHi=Math.max(prior.high,base.high);
+  const priorSmall=Math.abs(prior.close-prior.open)<=atrV*.38 && (prior.high-prior.low)<=atrV*.65;
+  if(priorSmall && combinedHi-combinedLo<=atrV*.72)chosen=[prior,base];
+ }
+ const lo=Math.min(...chosen.map(x=>x.low)),hi=Math.max(...chosen.map(x=>x.high));
+ return {lo,hi,mid:(lo+hi)/2,from:chosen[0].time,to:chosen.at(-1).time,side,tf:'H1 first-displacement base',bars:chosen.length,impulseTime:closed[impulseIndex].time,impulseIndex,originPrice:pivot.price,moveStartIndex:pivot.i};
+}
+function refineMajorBaseLowerTF(base,lower,side,atrH1){
+ if(!base||!Array.isArray(lower)||lower.length<12)return base;
+ if(base.hi-base.lo<=atrH1*.75)return base;
+ const closed=lower.slice(0,-1),a=atr(closed,14);
+ const window=closed.filter(c=>c.time>=base.from-900&&c.time<=base.impulseTime+900);
+ if(window.length<3)return base;
+ let impulseIdx=-1;
+ for(let i=1;i<window.length;i++){
+  const c=window[i],body=Math.abs(c.close-c.open),range=c.high-c.low;
+  const aligned=side==='SELL'?c.close<c.open:c.close>c.open;
+  const broke=side==='SELL'?c.close<window[i-1].low:c.close>window[i-1].high;
+  if(aligned&&body>=a*.5&&range>=a*.7&&broke){impulseIdx=i;break;}
+ }
+ if(impulseIdx<1)return base;
+ const c=window[impulseIdx-1];if(!c)return base;
+ const lo=Math.max(base.lo,c.low),hi=Math.min(base.hi,c.high);
+ if(!(hi>lo)||hi-lo>=base.hi-base.lo)return base;
+ return {...base,lo,hi,mid:(lo+hi)/2,tf:'M15 refined first-drop base',bars:1,lowerRefined:true};
+}
+function findMajorZone(cs,structure,side,lower){
+ if(!structure||!structure.p)return null;
+ const p=structure.p,closed=p.closed,atrV=atr(closed,14),pivots=side==='SELL'?p.hi:p.lo;
+ if(!pivots.length)return null;
+ const candidates=[];
+ // Search recent confirmed line pivots, then prefer the pivot that launched
+ // the strongest completed displacement leg rather than the latest minor swing.
+ for(const pivot of pivots.slice(-24)){
+  let base=firstDisplacementBase(cs,pivot,side,atrV);if(!base)continue;base=refineMajorBaseLowerTF(base,lower,side,atrV);
+  const later=closed.slice(base.impulseIndex);
+  if(!later.length)continue;
+  const move=side==='SELL'?Math.max(0,pivot.price-Math.min(...later.map(x=>x.close))):Math.max(0,Math.max(...later.map(x=>x.close))-pivot.price);
+  if(move<atrV*2.0)continue;
+  candidates.push({...base,originPrice:pivot.price,move,pivotTime:closed[pivot.i].time,pivotIndex:pivot.i});
+ }
+ if(!candidates.length)return null;
+ candidates.sort((a,b)=>b.move-a.move || a.pivotIndex-b.pivotIndex);
+ const z=candidates[0];
+ return {...z,tf:'H1 line swing + first impulse base',label:side==='SELL'?'MAJOR SELL / FIRST DROP ORIGIN':'MAJOR BUY / FIRST RISE ORIGIN'};
+}
+// Refine only around the H1 origin/first impulse window. Do not search the whole
+// major zone or choose a candle merely because it is near the zone midpoint.
+function refineEntryZone(major,lower,side){
+ if(!major||!Array.isArray(lower)||lower.length<12)return null;
+ const closed=lower.slice(0,-1),a=atr(closed,14),from=Number(major.from),impulse=Number(major.impulseTime);
+ let window=closed.filter(c=>c.time>=from-900 && c.time<=impulse+900);
+ if(window.length<2){window=closed.filter(c=>c.time>=from-6*3600 && c.time<=impulse+900).slice(-24);}
+ if(window.length<2)return null;
+ let impulseIdx=-1;
+ for(let i=1;i<window.length;i++){
+  const c=window[i],body=Math.abs(c.close-c.open),range=c.high-c.low;
+  const aligned=side==='SELL'?c.close<c.open:c.close>c.open;
+  const broke=side==='SELL'?c.close<window[i-1].low:c.close>window[i-1].high;
+  if(aligned&&body>=a*.55&&range>=a*.75&&broke){impulseIdx=i;break;}
+ }
+ if(impulseIdx<1)impulseIdx=window.length-1;
+ let base=window[impulseIdx-1];
+ if(!base)return null;
+ let lo=base.low,hi=base.high,bars=1;
+ const prior=window[impulseIdx-2];
+ if(prior){const pSmall=Math.abs(prior.close-prior.open)<=a*.35&&(prior.high-prior.low)<=a*.6;const nlo=Math.min(lo,prior.low),nhi=Math.max(hi,prior.high);if(pSmall&&nhi-nlo<=a*.65){lo=nlo;hi=nhi;bars=2;}}
+ lo=Math.max(lo,major.lo);hi=Math.min(hi,major.hi);
+ if(!(hi>lo))return null;
+ return {lo,hi,mid:(lo+hi)/2,tf:'M15 first-drop base',time:base.time,bars,label:side==='SELL'?'TEMPORARY SELL ENTRY':'TEMPORARY BUY ENTRY'};
+}
+function aggregateM30(cs){let o=[];for(let i=0;i+1<cs.length;i+=2){let a=cs[i],b=cs[i+1];o.push({time:a.time,open:a.open,high:Math.max(a.high,b.high),low:Math.min(a.low,b.low),close:b.close})}return o}
+function renderZone(el,z,kind,price){if(!z){$(el).innerHTML='<span class="warn">No reliable zone found from current candle history. Waiting for more structure.</span>';return}let dist=price<z.lo?z.lo-price:price>z.hi?price-z.hi:0;$(el).innerHTML=`<div class="zone ${kind}"><span class="tag">${z.label}</span><div class="zoneprice">${fmt(z.lo)} – ${fmt(z.hi)}</div><div class="small">Mid ${fmt(z.mid)} · ${z.tf} · ${z.bars||1} candle(s) · ${dist===0?'PRICE INSIDE ZONE':fmt(dist)+' away'}</div><div class="small">${kind==='major'?'Major trend boundary. Only a completed close through the protected swing / major structure can trigger a trend-shift review.':'Entry-only area. Breaking this zone does not reverse the major trend bias.'}</div></div>`}
+function draw(){if(!window.LightweightCharts||!tf.M15)return;let host=$('chart');if(!chart){chart=LightweightCharts.createChart(host,{width:host.clientWidth,height:host.clientHeight,layout:{background:{color:'#0b1726'},textColor:'#cbd8e6'},grid:{vertLines:{color:'#1d3045'},horzLines:{color:'#1d3045'}},timeScale:{timeVisible:true}});candleSeries=chart.addCandlestickSeries({upColor:'#25c98a',downColor:'#ff667a',borderUpColor:'#25c98a',borderDownColor:'#ff667a',wickUpColor:'#25c98a',wickDownColor:'#ff667a'});new ResizeObserver(()=>chart.applyOptions({width:host.clientWidth,height:host.clientHeight})).observe(host)}candleSeries.setData(tf.M15.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));chart.timeScale().fitContent()}
+function analyse(){if(!snap||!tf.M15)throw Error('Connect MT5 feed first');let age=Date.now()-Date.parse(snap.received_at);if(!Number.isFinite(age)||age<0||age>MAXAGE){$('fresh').textContent='STALE / INVALID';$('fresh').className='v bad';$('freshDetail').textContent='Snapshot older than five minutes. Signal calculation blocked.';return}$('fresh').textContent='FRESH';$('fresh').className='v good';$('freshDetail').textContent=`Snapshot age ${Math.round(age/1000)} seconds.`;let price=(Number(snap.bid)+Number(snap.ask))/2;let s=classifyLineStructure(tf.H1);let side=s.bias==='SELL'?'SELL':s.bias==='BUY'?'BUY':(s.p.hi.length&&s.p.lo.length?(s.p.hi.at(-1).price>price?'SELL':'BUY'):'SELL');let major=findMajorZone(tf.H1,s,side,tf.M15);let entry=major?refineEntryZone(major,tf.M15,side):null;$('price').textContent=fmt(price);$('quote').textContent=`Bid ${fmt(Number(snap.bid))} · Ask ${fmt(Number(snap.ask))} · ${snap.received_at}`;$('bias').textContent=s.bias;$('bias').className='v '+(s.bias==='BUY'?'good':s.bias==='SELL'?'bad':'warn');$('biasDetail').textContent=s.detail+' · H1 close-line swings';$('phase').textContent=s.phase;$('phase').className='v '+(s.phase.includes('BULLISH')?'good':s.phase.includes('BEARISH')?'bad':'warn');$('phaseDetail').textContent=s.early!=='NONE'?`Last completed H1 close crossed protected structure. Early shift only; wait for opposite swing sequence.`:`Protected low ${fmt(s.protectedLow)} · protected high ${fmt(s.protectedHigh)}.`;renderZone('majorZone',major,'major',price);renderZone('entryZone',entry,'entry',price);let inside=entry&&price>=entry.lo&&price<=entry.hi,entryBreak=entry&&(side==='SELL'?tf.M15.at(-2).close>entry.hi:tf.M15.at(-2).close<entry.lo);$('entryStatus').textContent=inside?'PRICE INSIDE ENTRY ZONE':entryBreak?'ENTRY ZONE BROKEN · BIAS UNCHANGED':'WAIT FOR ENTRY ZONE';$('entryStatus').className='v '+(inside?'warn':entryBreak?'bad':'good');$('entryDetail').textContent=entryBreak?`Temporary ${side} entry area was crossed by a completed M15 candle. Major ${side} bias is not automatically reversed.`:inside?'Wait for M15 rejection / confirmation; do not enter from zone touch alone.':'Temporary entry zone is separate from major trend structure.';let sw=[];if(s.h0)sw.push(`Previous high ${fmt(s.h0.price)}`);if(s.h1)sw.push(`${s.hh?'HH':s.lh?'LH':'High'} ${fmt(s.h1.price)}`);if(s.l0)sw.push(`Previous low ${fmt(s.l0.price)}`);if(s.l1)sw.push(`${s.hl?'HL':s.ll?'LL':'Low'} ${fmt(s.l1.price)}`);$('swings').innerHTML=sw.map(x=>`<span>${x}</span>`).join('');$('structureExplain').textContent=`${s.detail}. H1 close-line structure leads trend bias. Major zone uses the first compact H1 base immediately before the first confirmed displacement from the selected line swing. At most two adjacent compact candles may be combined. If the H1 base is too wide, it is refined with the M15 candle immediately before the first M15 displacement. Later consolidation is excluded. Entry zone is searched only in the M15 time window around that first displacement, not across the whole major zone. If no valid local base is found, no entry zone is shown.`;draw()}
+async function connect(){$('feed').textContent='Connecting…';let r=await fetch(BRIDGE,{cache:'no-store'});if(!r.ok)throw Error('Bridge HTTP '+r.status);snap=await r.json();if(snap.source!=='mt5'||snap.symbol!=='XAUUSD.m'||!snap.timeframes)throw Error('Unexpected MT5 snapshot');tf={};for(let k of ['M5','M15','H1','H4','D1']){let rows=snap.timeframes[k];if(!Array.isArray(rows)||!rows.length)throw Error('No '+k+' candle data');tf[k]=rows.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)})).filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite)).sort((a,b)=>a.time-b.time)}tf.M30=aggregateM30(tf.M15);$('feed').textContent=`Received · ${tf.M15.length} M15 candles · ${snap.received_at}`;analyse()}
+$('connect').onclick=()=>connect().catch(e=>$('feed').textContent='Error: '+e.message);$('analyse').onclick=()=>{try{analyse()}catch(e){$('feed').textContent=e.message}};
+</script></body></html>
