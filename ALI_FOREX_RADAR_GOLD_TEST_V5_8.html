@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<title>ALI FOREX RADAR · Gold Test Bench V5.8</title>
+<style>
+:root{--bg:#08111f;--panel:#101d2d;--line:#26394e;--muted:#91a4b9;--text:#e8f0f8;--teal:#27d3b2;--green:#25c98a;--red:#ff667a;--gold:#f2c66d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#142d48 0,transparent 35%),var(--bg);color:var(--text);font:14px system-ui,Arial}
+header{padding:17px 20px;border-bottom:1px solid var(--line);background:#08111fee;position:sticky;top:0;z-index:2}
+.brand{font-size:19px;font-weight:850;letter-spacing:1.5px}.brand span{color:var(--teal)}.sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:4px}
+main{max-width:1100px;margin:auto;padding:16px}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.card{background:linear-gradient(145deg,#122237,#0e1a2a);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}
+h2{font-size:13px;margin:0 0 12px;letter-spacing:.5px}.k{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}.v{font-size:21px;font-weight:800;margin-top:5px}.small{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px}
+button{background:#0b1726;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 13px;font:inherit;font-size:12px;cursor:pointer}button.primary{border-color:var(--teal);color:var(--teal)}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:11px}
+#chart{height:320px;background:#0b1726;border-radius:9px;overflow:hidden}.zone{display:flex;justify-content:space-between;gap:10px;padding:10px;border-radius:8px;margin:7px 0;font-size:12px}
+.buy{background:#103629;border:1px solid #1c7858}.sell{background:#3a202b;border:1px solid #87404d}.neutral{background:#17283a;border:1px solid var(--line)}.zone-main{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}.zone-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.zone-price{font-weight:800;white-space:nowrap}.zone-meta{font-size:10px;color:#b5c5d6}.zone-risk{font-size:11px;color:#ffd08a;font-weight:700}.strength{display:inline-block;border:1px solid currentColor;border-radius:99px;padding:2px 7px;font-size:9px;font-weight:800;letter-spacing:.4px}.strength.strong{color:#31d69a}.strength.medium{color:#f2c66d}.strength.weak{color:#ff8795}
+table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:8px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:500}
+.good{color:var(--green)}.warn{color:var(--gold)}.bad{color:var(--red)}
+@media(max-width:650px){.grid{grid-template-columns:1fr}#chart{height:290px}main{padding:11px}}
+</style></head><body>
+<header><div class="brand">ALI <span>FOREX RADAR</span></div><div class="sub">XAUUSD · V5.8 MARKET STRUCTURE INTELLIGENCE · READ ONLY</div></header>
+<main>
+<div class="row"><button class="primary" id="connect">Connect MT5 Gold Feed</button><button id="analyse">Analyse latest snapshot</button><span class="pill" id="feed">Not connected</span></div>
+<div class="card" style="margin-top:12px"><div class="k">Feed freshness guard</div><div class="v" id="freshness">WAITING FOR DATA</div><div class="small" id="freshDetail">Signals disabled until a recent MT5 snapshot is received.</div></div>
+<div class="small">Separate test page only. Uses the existing read-only MT5 → Cloudflare bridge. It does not modify the live scanner and cannot place trades.</div>
+<section class="grid">
+<div class="card" style="grid-column:1/-1"><h2>DIRECTION ENGINE · V5.8</h2><div class="grid" style="margin-top:0">
+<div class="card"><div class="k">Short-Term · 6–12h</div><div class="v" id="shortDirection">WAITING</div><div class="small" id="shortDetail">H1 structure · M30 confirmation · M15 momentum</div></div>
+<div class="card"><div class="k">Long-Term · Daily-based</div><div class="v" id="longDirection">WAITING</div><div class="small" id="longDetail">Daily structure · H4 confirmation · Weekly context</div></div>
+</div><div class="small" style="margin-top:10px">Direction is led by the primary timeframe (H1 for Short-Term, Daily for Long-Term). A neutral/ranging confirmation does not cancel the primary direction; an opposing directional confirmation shows MIXED. Weekly is context only. Only completed candles are used; M15 is a momentum trigger, not the sole trend determinant.</div></div>
+<div class="card" style="grid-column:1/-1"><h2>MARKET STRUCTURE INTELLIGENCE · V5.8</h2><div class="grid" style="margin-top:0"><div class="card"><div class="k">H1 Structure</div><div class="v" id="h1Structure">WAITING</div><div class="small" id="h1StructureDetail">Protected swing levels</div></div><div class="card"><div class="k">H4 Structure</div><div class="v" id="h4Structure">WAITING</div><div class="small" id="h4StructureDetail">Protected swing levels</div></div><div class="card"><div class="k">Daily Structure</div><div class="v" id="d1Structure">WAITING</div><div class="small" id="d1StructureDetail">Protected swing levels</div></div></div><div class="small">Structure is evaluated from confirmed swing points and completed candle closes. A wick alone does not confirm BOS or CHoCH. Protected swing levels are structural references, not guaranteed reversal points.</div></div>
+<div class="card"><div class="k">XAUUSD market price</div><div class="v" id="price">—</div><div class="small" id="quote">Waiting for MT5 data</div></div>
+<div class="card"><div class="k">Directional zone status</div><div class="v" id="status">WAITING</div><div class="small" id="statusDetail">Completed M15 candles determine approach direction.</div></div>
+<div class="card"><h2>VALID BUY SUPPORTS</h2><div id="supports" class="small">Waiting for candles</div></div>
+<div class="card"><h2>RESISTANCE / ROLE REVERSAL</h2><div id="resistances" class="small">Waiting for candles</div></div>
+</section>
+<section class="card" style="margin-top:12px"><h2>GOLD CHART · M15</h2><div id="chart"></div><div class="small">Chart and zone calculations use the same MT5 snapshot.</div></section>
+<section class="card" style="margin-top:12px"><h2>V5.8 STRUCTURE-FIRST ZONE RULES</h2><div class="small"><b>Zone strength:</b> STRONG / MEDIUM / WEAK is structure-first. A displacement-origin base is required for STRONG; touch count adds only limited supporting evidence. H1 BOS/CHoCH can downgrade a zone even when H4/D1 remain aligned. Countertrend zones are labelled and downgraded. This is not a probability of success. <b>SL reference:</b> BUY SL is below support and SELL SL is above resistance, using a volatility-aware H1 ATR buffer (minimum $0.80, capped at $3.50). Risk uses this test's convention of 1 pip = $0.10. These are structural reference levels, not guaranteed stops. Refined supply/demand zones are sourced from compact candle bases before impulsive displacement. Width is measured from source structure and filtered against ATR. No fixed 30-pip zone is imposed. M30 is derived from paired M15 candles because the current bridge payload does not provide M30 directly. Structure filter: HH+HL supports bullish continuation; LH+LL supports bearish continuation. A completed close through the latest confirmed swing is an early BOS warning; a wick alone is not enough. Countertrend zones are downgraded and labelled, not treated as high-quality trend-following zones.</div>
+<table><tbody>
+<tr><td>Price above zone, approached from above</td><td>Keep as BUY WATCH candidate</td></tr>
+<tr><td>Price enters zone after last close below it</td><td>SELL confirmation only after bearish retest</td></tr>
+<tr><td>M15 candle closes below support zone</td><td>Invalidate BUY role; wait for retest/context</td></tr>
+<tr><td>Lower support remains structurally valid</td><td>Keep lower zone as BUY WATCH candidate</td></tr>
+<tr><td>Wick only beyond zone</td><td>Not a confirmed break</td></tr>
+<tr><td>M15 close beyond zone</td><td>Break warning; H1 context still required</td></tr>
+</tbody></table>
+<div class="small">Swing zones are combined across M15, derived M30, H1, H4 and D1. Displacement-origin zones are detected from compact candle bases before impulsive candles. Zone width comes from the actual base candle range; ATR is a volatility-aware filter, not a fixed pip width. Only completed candles are used for structural decisions. A BUY zone first needs a completed M15 close below its lower edge to become broken. It then stays WAIT FOR RETEST. Only a later bearish M15 candle that trades back into the zone from below and closes beneath it confirms role reversal to SELL. If price closes back above the zone, role reversal is cancelled. Lower valid supports remain BUY watch candidates. A lower support remains eligible only if price is above it and recent completed candles have not invalidated it. This is a test rule, not an entry signal.</div></section>
+<section class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">DYNAMIC ZONE + ROLE REVERSAL HISTORY · THIS BROWSER</h2><button id="clear">Clear test history</button></div><div class="small" id="count">0 events saved.</div><div style="overflow-x:auto"><table><thead><tr><th>Time MYT</th><th>Price</th><th>Event</th><th>Details</th></tr></thead><tbody id="history"><tr><td colspan="4">No events yet.</td></tr></tbody></table></div></section>
+<div class="small" style="margin:14px 2px">Test limitations: zones are estimated from available swing history. Events are stored locally from the time this page is used; earlier events cannot be recreated. No automatic execution and no guaranteed signals.</div>
+</main>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const BRIDGE="https://ali-market-bridge.faz-man58.workers.dev/latest?symbol=XAUUSD.m", HIST="aliGoldTestEventsV3", MAXAGE=300000;
+let snap=null, tf={}, chart=null, candleSeries=null, lastEventKey="";
+const $=id=>document.getElementById(id), fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):"—";
+function atr(cs,n=14){if(!cs||cs.length<n+1)return 2;let tr=[];for(let i=1;i<cs.length;i++){let c=cs[i],p=cs[i-1];tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)))}return tr.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,tr.length)}
+function pivots(cs){let hi=[],lo=[];for(let i=2;i<cs.length-2;i++){let c=cs[i];if(c.high>cs[i-1].high&&c.high>cs[i-2].high&&c.high>=cs[i+1].high&&c.high>=cs[i+2].high)hi.push(c.high);if(c.low<cs[i-1].low&&c.low<cs[i-2].low&&c.low<=cs[i+1].low&&c.low<=cs[i+2].low)lo.push(c.low)}return{hi,lo}}
+function makeZones(cs,price,tfName,kind){if(!Array.isArray(cs)||cs.length<5)return [];let a=atr(cs),w=Math.max(1,Math.min(2.5,a*.11)),vals=pivots(cs)[kind],groups=[],tol=Math.max(.8,Math.min(2.5,a*.12));for(let v of vals){let g=groups.find(x=>Math.abs(x.mean-v)<=tol);if(!g)groups.push({mean:v,vals:[v]});else{g.vals.push(v);g.mean=g.vals.reduce((x,y)=>x+y,0)/g.vals.length}}return groups.map(g=>({price:g.mean,lo:g.mean-w,hi:g.mean+w,touches:g.vals.length,tf:tfName}))}
+function aggregateM30(cs){
+ if(!Array.isArray(cs))return [];
+ const out=[]; for(let i=0;i+1<cs.length;i+=2){const a=cs[i],b=cs[i+1];out.push({time:a.time,open:a.open,high:Math.max(a.high,b.high),low:Math.min(a.low,b.low),close:b.close})} return out;
+}
+function displacementZones(cs,tfName,direction){
+ if(!Array.isArray(cs)||cs.length<20)return [];
+ const closed=cs.slice(0,-1),a=atr(closed,14),out=[]; if(closed.length<20)return out;
+ for(let i=4;i<closed.length;i++){
+  const c=closed[i],body=Math.abs(c.close-c.open),range=c.high-c.low;
+  const impulse=direction==="SELL"?c.close<c.open&&body>=a*.85&&range>=a*1.05:c.close>c.open&&body>=a*.85&&range>=a*1.05;
+  if(!impulse)continue;
+  let base=closed.slice(Math.max(0,i-3),i).slice(-3);
+  if(Math.max(...base.map(x=>x.high))-Math.min(...base.map(x=>x.low))>a*1.15)base=base.slice(-2);
+  if(!base.length)continue;
+  const lo=Math.min(...base.map(x=>x.low)),hi=Math.max(...base.map(x=>x.high)),width=hi-lo;
+  if(width<=0||width>a*1.35)continue;
+  out.push({price:(lo+hi)/2,lo,hi,touches:1,tf:tfName,origin:"DISPLACEMENT BASE",direction,atr:a,impulseTime:c.time});
+ }
+ const dedup=[];for(const z of out.reverse())if(!dedup.some(x=>Math.abs(x.price-z.price)<Math.max(.5,a*.12)))dedup.push(z);
+ return dedup.slice(0,8);
+}
+function mergeZones(arr){
+ let out=[];
+ arr.sort((a,b)=>(b.origin==="DISPLACEMENT BASE")-(a.origin==="DISPLACEMENT BASE")||b.touches-a.touches);
+ for(const z of arr){
+  const old=out.find(x=>Math.abs(x.price-z.price)<1.2||x.lo<=z.hi&&z.lo<=x.hi);
+  if(old){
+   old.tfs=[...new Set([...old.tfs,z.tf])];
+   old.touches+=z.touches||0;
+   if(z.origin==="DISPLACEMENT BASE"){
+    old.origin="DISPLACEMENT BASE";old.direction=z.direction;old.impulseTime=z.impulseTime;
+    old.originLo=z.lo;old.originHi=z.hi;
+   }
+   old.lo=Math.min(old.lo,z.lo);old.hi=Math.max(old.hi,z.hi);old.price=(old.lo+old.hi)/2;
+  }else{
+   out.push({...z,tfs:[z.tf],origin:z.origin||"SWING PIVOT",
+    originLo:z.origin==="DISPLACEMENT BASE"?z.lo:null,
+    originHi:z.origin==="DISPLACEMENT BASE"?z.hi:null});
+  }
+ }
+ return out;
+}
+function marketStructure(cs){
+ if(!Array.isArray(cs)||cs.length<24)return {dir:"UNAVAILABLE",state:"WAITING",detail:"Insufficient confirmed candle history",protectedHigh:null,protectedLow:null,bos:"NONE",lastClose:null};
+ const closed=cs.slice(0,-1),p=pivots(closed);
+ if(p.hi.length<2||p.lo.length<2)return {dir:"RANGE / UNCLEAR",state:"RANGE",detail:"Need at least two confirmed swing highs and lows",protectedHigh:p.hi.at(-1)??null,protectedLow:p.lo.at(-1)??null,bos:"NONE",lastClose:closed.at(-1).close};
+ const h0=p.hi.at(-2),h1=p.hi.at(-1),l0=p.lo.at(-2),l1=p.lo.at(-1),last=closed.at(-1);
+ const upH=h1>h0,upL=l1>l0,downH=h1<h0,downL=l1<l0;
+ let dir=upH&&upL?"BULLISH":downH&&downL?"BEARISH":"RANGE / UNCLEAR";
+ let bos="NONE",state=dir,detail=`Highs ${upH?"HH":downH?"LH":"unclear"} · Lows ${upL?"HL":downL?"LL":"unclear"}`;
+ // A completed close through the latest confirmed swing is the structural break trigger.
+ if(last.close>h1){bos="BULLISH BOS"; if(dir==="BEARISH")state="EARLY BULLISH SHIFT"; detail+=` · close broke swing high ${fmt(h1)}`;}
+ if(last.close<l1){bos="BEARISH BOS"; if(dir==="BULLISH")state="EARLY BEARISH SHIFT"; detail+=` · close broke swing low ${fmt(l1)}`;}
+ const protectedHigh=dir==="BEARISH"?h1:null, protectedLow=dir==="BULLISH"?l1:null;
+ return {dir,state,detail,protectedHigh,protectedLow,bos,lastClose:last.close,latestHigh:h1,latestLow:l1};
+}
+function structureForZone(z,side,structures){
+ // H1 leads the short-term zone filter; H4 and D1 are higher-timeframe context.
+ const h1=structures.H1||{dir:"RANGE / UNCLEAR",state:"RANGE"};
+ const h4=structures.H4||{dir:"RANGE / UNCLEAR",state:"RANGE"};
+ const d1=structures.D1||{dir:"RANGE / UNCLEAR",state:"RANGE"};
+ const primary=h1.dir!=="UNAVAILABLE"?h1:(h4.dir!=="UNAVAILABLE"?h4:d1);
+ const opposing=(side==="BUY"&&primary.dir==="BEARISH")||(side==="SELL"&&primary.dir==="BULLISH");
+ const shift=String(primary.state||"").includes("SHIFT")||
+  (side==="BUY"&&h1.bos==="BEARISH BOS")||(side==="SELL"&&h1.bos==="BULLISH BOS");
+ const higherOpposing=(side==="BUY"&&h4.dir==="BEARISH"&&d1.dir==="BEARISH")||
+  (side==="SELL"&&h4.dir==="BULLISH"&&d1.dir==="BULLISH");
+ return {primary,opposing,shift,higherOpposing,h1,h4,d1};
+}
+function renderStructurePanel(structures){
+ for(const [key,label] of [["H1","h1Structure"],["H4","h4Structure"],["D1","d1Structure"]]){
+  const x=structures[key],name=label,detail=name+"Detail";
+  $(name).textContent=x.state||x.dir;
+  $(name).className="v "+(x.dir==="BULLISH"?"good":x.dir==="BEARISH"?"bad":"warn");
+  const levels=[x.protectedHigh!=null?`Protected high ${fmt(x.protectedHigh)}`:null,x.protectedLow!=null?`Protected low ${fmt(x.protectedLow)}`:null,x.bos&&x.bos!=="NONE"?x.bos:null].filter(Boolean);
+  $(detail).textContent=(x.detail||"")+(levels.length?" · "+levels.join(" · "):"");
+ }
+}
+function momentumDirection(cs){
+ if(!Array.isArray(cs)||cs.length<4)return "UNAVAILABLE";
+ const a=cs.slice(-4,-1), first=a[0].close, last=a[a.length-1].close;
+ if(last>first&&a[a.length-1].close>a[a.length-1].open)return "BULLISH";
+ if(last<first&&a[a.length-1].close<a[a.length-1].open)return "BEARISH";
+ return "NEUTRAL";
+}
+function combinedDirection(primary,confirm,context=null){
+ // Primary timeframe owns the directional bias. Neutral/ranging confirmation
+ // reduces alignment, but does not erase a valid primary trend.
+ if(primary.dir==="UNAVAILABLE")return "WAITING";
+ if(primary.dir!=="BULLISH"&&primary.dir!=="BEARISH")return "MIXED";
+ if(confirm.dir==="BULLISH"||confirm.dir==="BEARISH"){
+  if(confirm.dir!==primary.dir)return "MIXED";
+ }
+ // Higher context (Weekly) is a warning only when it has a clear opposite direction.
+ if(context&&(context.dir==="BULLISH"||context.dir==="BEARISH")&&context.dir!==primary.dir)return "MIXED";
+ return primary.dir;
+}
+function renderDirectionEngine(){
+ const h1=structureDirection(tf.H1),m30=structureDirection(tf.M30),m15=momentumDirection(tf.M15);
+ const d1=structureDirection(tf.D1),h4=structureDirection(tf.H4),w1=structureDirection(tf.W1);
+ const structures={H1:marketStructure(tf.H1),H4:marketStructure(tf.H4),D1:marketStructure(tf.D1)}; renderStructurePanel(structures);
+ const short=combinedDirection(h1,m30);
+ const long=combinedDirection(d1,h4,w1);
+ const cls=x=>x==="BULLISH"?"good":x==="BEARISH"?"bad":x==="MIXED"?"warn":"";
+ const align=(p,c)=>c.dir==="UNAVAILABLE"?"confirmation unavailable":(c.dir==="RANGE / UNCLEAR"?"confirmation neutral / range":(c.dir===p.dir?"confirmation aligned":"opposing confirmation"));
+ $("shortDirection").textContent=short;$("shortDirection").className="v "+cls(short);
+ $("shortDetail").textContent=`H1 primary: ${h1.dir} (${h1.detail}) · M30: ${m30.dir} (${align(h1,m30)}) · M15 momentum: ${m15}`;
+ $("longDirection").textContent=long;$("longDirection").className="v "+cls(long);
+ $("longDetail").textContent=`Daily primary: ${d1.dir} (${d1.detail}) · H4: ${h4.dir} (${align(d1,h4)}) · Weekly context: ${w1.dir}`;
+ return structures;
+}
+function zoneKey(z){return `${z.tfs.slice().sort().join("+")}|${(Math.round(z.price*2)/2).toFixed(1)}`}
+// State is derived from completed M15 candles, not the forming candle.
+// A broken support becomes resistance only after a bearish retest from below.
+function evaluateSupportState(z,cs,price){
+ const closed=cs.slice(0,-1), recent=closed.slice(-80);
+ if(recent.length<3)return {state:"WAIT · INSUFFICIENT M15 HISTORY",role:"WAIT",key:zoneKey(z)};
+ const key=zoneKey(z), edge=z.lo;
+ let breakIndex=-1;
+ for(let i=0;i<recent.length;i++){
+  if(recent[i].close<edge)breakIndex=i;
+ }
+ if(breakIndex>=0){
+  const after=recent.slice(breakIndex+1);
+  const reclaimed=after.some(c=>c.close>z.hi);
+  if(reclaimed){
+   return {state:"ROLE REVERSAL FAILED · ZONE RECLAIMED",role:"RECLAIMED",key};
+  }
+  const retest=after.find(c=>c.high>=z.lo && c.close<z.lo && c.close<c.open);
+  if(retest){
+   return {state:"SELL CONFIRMED · BEARISH RETEST",role:"SELL",key};
+  }
+  return {state:"SUPPORT BROKEN · WAIT FOR RETEST",role:"BROKEN",key};
+ }
+ const last=recent.at(-1);
+ if(price>z.hi && last.close>z.hi){
+  return {state:"SUPPORT ACTIVE · BUY WATCH",role:"BUY",key};
+ }
+ if(price>=z.lo && price<=z.hi){
+  return {state:"PRICE INSIDE ZONE · WAIT FOR M15",role:"WAIT",key};
+ }
+ return {state:"SUPPORT NOT YET TESTED · BUY CANDIDATE",role:"BUY",key};
+}
+function classifyZones(supports,resistances,m15,price){
+ const buy=[],reversal=[],wait=[],keepSell=[...resistances];
+ for(const z of supports){
+  const st=evaluateSupportState(z,m15,price), item={...z,role:st.state,stateKey:st.key};
+  if(st.role==="BUY")buy.push(item);
+  else if(st.role==="SELL")reversal.push(item);
+  else wait.push(item);
+ }
+ for(const z of reversal){
+  if(!keepSell.some(x=>Math.abs(x.price-z.price)<1.2))keepSell.push(z);
+ }
+ keepSell.sort((a,b)=>Math.abs(a.price-price)-Math.abs(b.price-price));
+ return {buySupports:buy,waitSupports:wait,resistances:keepSell.slice(0,4),reversal};
+}
+function zoneStrength(z,side,structures){
+ const tfs=z.tfs||[z.tf||"M15"],weights={D1:1.5,H4:2,H1:2.5,M30:1.5,M15:1};
+ let score=tfs.reduce((sum,t)=>sum+(weights[t]||0),0);
+ // Touch count is supporting evidence only; it cannot create a STRONG zone by itself.
+ score+=Math.min(1.5,Math.max(0,(z.touches||1)-1)*0.25);
+ const hasOrigin=z.origin==="DISPLACEMENT BASE"&&z.originLo!=null&&z.originHi!=null;
+ if(hasOrigin)score+=2.5;else score-=1.5;
+ const align=structureForZone(z,side,structures||{});
+ if(align.opposing)score-=2.5;
+ if(align.shift)score-=2.5;
+ if(align.higherOpposing)score-=1.5;
+ score=Math.max(0,score);
+ let level=score>=6&&hasOrigin&&!align.opposing&&!align.shift?"STRONG":
+  score>=3.25&&hasOrigin&&!align.shift?"MEDIUM":"WEAK";
+ if(align.opposing||align.shift)level="WEAK";
+ return {score,level,countertrend:align.opposing||align.shift||align.higherOpposing,
+  structure:align.primary.dir,shift:align.shift,hasOrigin,higherOpposing:align.higherOpposing};
+}
+function zoneStop(z,side,atrValue){
+ const buffer=Math.max(0.8,Math.min(atrValue*0.30,3.5));
+ const stop=side==="BUY"?z.lo-buffer:z.hi+buffer;
+ const width=side==="BUY"?(z.hi-stop):(stop-z.lo);
+ return {stop,buffer,riskPips:width/0.10};
+}
+function zoneDistanceLabel(z,currentPrice){
+ if(currentPrice>=z.lo&&currentPrice<=z.hi)return `INSIDE ZONE · ${fmt(Math.min(currentPrice-z.lo,z.hi-currentPrice))} from nearest edge`;
+ return `${fmt(Math.min(Math.abs(currentPrice-z.lo),Math.abs(currentPrice-z.hi)))} away`;
+}
+function zoneCard(z,i,side,atrValue,currentPrice,structures){
+ const strength=zoneStrength(z,side,structures),sl=zoneStop(z,side,atrValue);
+ const role=side==="BUY"?(z.role||"SUPPORT · BUY WATCH"):(z.role||"RESISTANCE");
+ const label=side==="BUY"?"BUY SUPPORT":"SELL / RESISTANCE";
+ const distance=zoneDistanceLabel(z,currentPrice);
+ const structureTag=strength.countertrend?` · COUNTERTREND vs ${strength.structure}`:` · STRUCTURE ${strength.structure}`;
+ return `<div class="zone ${side==="BUY"?"buy":"sell"}"><div class="zone-main"><div class="zone-top"><span><b>${i+1}. ${label}</b> · ${z.tfs.join(" + ")} · ${z.touches} touches</span><span class="strength ${strength.level.toLowerCase()}">${strength.level} · ${strength.score.toFixed(1)}</span></div><div class="zone-price">${fmt(z.lo)} – ${fmt(z.hi)}</div><div class="zone-meta">${strength.hasOrigin?"DISPLACEMENT ORIGIN":"PIVOT REFERENCE ONLY"} · ${role} · ${distance}${structureTag}</div><div class="zone-risk">SL reference: ${fmt(sl.stop)} · buffer ${fmt(sl.buffer)} · risk ${sl.riskPips.toFixed(0)} pips</div></div></div>`;
+}
+function event(status,price,detail){let key=status+"|"+detail;if(key===lastEventKey)return;lastEventKey=key;let h=JSON.parse(localStorage.getItem(HIST)||"[]");h.unshift({time:new Date().toISOString(),price,status,detail});localStorage.setItem(HIST,JSON.stringify(h.slice(0,200)));renderHistory()}
+function renderHistory(){let h=JSON.parse(localStorage.getItem(HIST)||"[]");$("count").textContent=h.length+" events saved in this browser (max 200).";$("history").innerHTML=h.length?h.slice(0,50).map(x=>`<tr><td>${new Date(x.time).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour12:false})}</td><td>${fmt(x.price)}</td><td><b>${x.status}</b></td><td>${x.detail}</td></tr>`).join(""):'<tr><td colspan="4">No events yet.</td></tr>'}
+function draw(){if(!window.LightweightCharts)return;let host=$("chart");if(!chart){chart=LightweightCharts.createChart(host,{width:host.clientWidth,height:host.clientHeight,layout:{background:{color:"#0b1726"},textColor:"#cbd8e6"},grid:{vertLines:{color:"#1d3045"},horzLines:{color:"#1d3045"}},timeScale:{timeVisible:true}});candleSeries=chart.addCandlestickSeries({upColor:"#25c98a",downColor:"#ff667a",borderUpColor:"#25c98a",borderDownColor:"#ff667a",wickUpColor:"#25c98a",wickDownColor:"#ff667a"});new ResizeObserver(()=>chart.applyOptions({width:host.clientWidth,height:host.clientHeight})).observe(host)}candleSeries.setData(tf.M15.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));chart.timeScale().fitContent()}
+function analyse(){if(!snap||!tf.M15)throw Error("Connect MT5 feed first");let age=Date.now()-Date.parse(snap.received_at);if(!Number.isFinite(age)||age<0||age>MAXAGE){$("freshness").textContent="STALE / INVALID";$("freshness").className="v bad";$("freshDetail").textContent="Snapshot is missing, invalid or older than 5 minutes. Signal calculation blocked.";return}
+$("freshness").textContent="FRESH";$("freshness").className="v good";$("freshDetail").textContent=`Snapshot age ${Math.round(age/1000)} seconds · maximum 300 seconds.`;
+let price=(Number(snap.bid)+Number(snap.ask))/2, groups=[], rawR=[], demandOrigins=[], supplyOrigins=[];
+const structures=renderDirectionEngine();
+for(let [k,n] of [["M15","M15"],["M30","M30"],["H1","H1"],["H4","H4"],["D1","D1"]]){
+ groups.push(makeZones(tf[k],price,n,"lo")); rawR.push(...makeZones(tf[k],price,n,"hi"));
+ demandOrigins.push(...displacementZones(tf[k],n,"BUY")); supplyOrigins.push(...displacementZones(tf[k],n,"SELL"));
+}
+let rawS=mergeZones([...groups.flat().map(z=>({...z,origin:"SWING PIVOT"})),...demandOrigins]).filter(z=>z.price<price).sort((a,b)=>Math.abs(a.price-price)-Math.abs(b.price-price));
+let pivotRes=mergeZones(rawR.filter(z=>z.price>price).map(z=>({...z,origin:"SWING PIVOT"})));
+let refinedSupply=supplyOrigins.filter(z=>z.price>price).sort((a,b)=>Math.abs(a.price-price)-Math.abs(b.price-price));
+let baseResist=mergeZones([...pivotRes,...refinedSupply]);
+let classified=classifyZones(rawS,baseResist,tf.M15,price);
+let buy=classified.buySupports, wait=classified.waitSupports, resist=classified.resistances, flipped=classified.reversal;
+// Display each category nearest-to-price first. Strength remains visible as a separate
+// quality measure; it does not promote a distant zone above a much nearer one.
+const byDistance=(a,b)=>Math.abs(a.price-price)-Math.abs(b.price-price);
+buy.sort(byDistance); wait.sort(byDistance); resist.sort(byDistance);
+$("price").textContent=fmt(price);$("quote").textContent=`Bid ${fmt(Number(snap.bid))} · Ask ${fmt(Number(snap.ask))} · ${snap.received_at}`;
+const atrH1=atr(tf.H1.slice(0,-1),14);
+$("supports").innerHTML=buy.slice(0,4).map((z,i)=>zoneCard(z,i,"BUY",atrH1,price,structures)).join("")||"No confirmed valid BUY support detected";
+$("supports").innerHTML += wait.slice(0,3).map((z,i)=>`<div class="zone neutral"><div class="zone-main"><div class="zone-top"><b>WAIT ${i+1} · ${z.tfs.join(" + ")}</b><span class="strength medium">NOT ACTIVE</span></div><div class="zone-price">${fmt(z.lo)} – ${fmt(z.hi)}</div><div class="zone-meta">${z.role} · ${zoneDistanceLabel(z,price)}</div></div></div>`).join("");
+$("resistances").innerHTML=resist.slice(0,4).map((z,i)=>zoneCard(z,i,"SELL",atrH1,price,structures)).join("")||"No resistance detected";
+let status=flipped.length?"SELL CONFIRMED · ROLE REVERSAL":wait.length?"ZONE BROKEN / WAIT FOR RETEST":buy.length?"SUPPORTS RETAINED":"NO VALID BUY SUPPORT";
+$("status").textContent=status;$("status").className="v "+(flipped.length?"bad":wait.length?"warn":"good");
+$("statusDetail").textContent=flipped.length?`${flipped.length} former BUY zone(s) had an M15 close below the zone, followed by a bearish retest from underneath.`:wait.length?`${wait.length} zone(s) are broken or being tested. They are not BUY zones and are not SELL-confirmed until bearish retest.`:`${buy.length} lower support candidate(s) remain BUY watch only.`;
+if(flipped.length)event("SELL CONFIRMED · ROLE REVERSAL",price,flipped.map(z=>`${fmt(z.lo)}-${fmt(z.hi)}`).join(", ")+" broke below and had bearish retest.");
+else if(wait.length)event("SUPPORT BROKEN · WAIT FOR RETEST",price,wait.map(z=>`${fmt(z.lo)}-${fmt(z.hi)}`).join(", ")+" excluded from BUY; no SELL confirmation yet.");
+else if(buy.length)event("VALID SUPPORTS RETAINED",price,`${buy.length} lower support candidate(s) remain BUY watch only.`);
+draw()}
+async function connect(){ $("feed").textContent="Connecting…";let r=await fetch(BRIDGE,{cache:"no-store"});if(!r.ok)throw Error("Bridge HTTP "+r.status);snap=await r.json();if(snap.source!=="mt5"||snap.symbol!=="XAUUSD.m"||!snap.timeframes)throw Error("Unexpected MT5 snapshot");tf={};for(let k of ["M5","M15","H1","H4","D1"]){let rows=snap.timeframes[k];if(!Array.isArray(rows)||!rows.length)throw Error("No "+k+" candle data");tf[k]=rows.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)})).filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite)).sort((a,b)=>a.time-b.time)}
+let weekly=snap.timeframes.W1;tf.W1=Array.isArray(weekly)?weekly.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)})).filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite)).sort((a,b)=>a.time-b.time):[];tf.M30=aggregateM30(tf.M15);$("feed").textContent=`Received · ${tf.M15.length} M15 candles · ${snap.received_at}`;analyse()}
+$("connect").onclick=()=>connect().catch(e=>$("feed").textContent="Error: "+e.message);$("analyse").onclick=()=>{try{analyse()}catch(e){$("feed").textContent=e.message}};$("clear").onclick=()=>{if(confirm("Clear test history in this browser?")){localStorage.removeItem(HIST);renderHistory()}};renderHistory();
+</script></body></html>
