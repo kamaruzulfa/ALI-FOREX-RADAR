@@ -50,7 +50,7 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 <div class="foot">M15 micro-resistance is additional context only. Original H1/H4/Daily zone marking remains unchanged.</div></section>
 <aside class="card">
 <h2>TRADE RADAR · <span id="radarpair">XAU/USD</span></h2>
-<div class="zone buy"><span>BUY ZONE</span><b id="buyzone">Waiting for candles</b></div>
+<div class="zone buy"><span>BUY ZONE</span><b id="buyzone">Waiting for candles</b></div><div class="small" id="buyRiskLabel">Trend risk will appear after scan.</div>
 <div class="zone sell"><span>SELL ZONE</span><b id="sellzone">Waiting for candles</b></div>
 <div class="zone neutral"><span>RADAR STATUS</span><b id="signal">DATA REQUIRED</b></div>
 <h2 style="margin-top:18px">SUPPORT & RESISTANCE · H1 / H4 / DAILY</h2>
@@ -94,7 +94,7 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
  <details>
   <summary style="cursor:pointer;font-weight:750;letter-spacing:.5px;padding:4px 0">ZONE HISTORY · DATA COLLECTION <span class="muted" style="font-weight:400">(bottom section)</span></summary>
   <div class="small" style="margin:10px 0">Automatically records a new snapshot when a pair's support/resistance zones change. Stored in this browser only, up to 300 records.</div>
-  <div class="actions" style="margin-bottom:10px"><button onclick="renderZoneHistory()">Refresh history</button><button onclick="clearZoneHistory()">Clear history</button></div>
+  <div class="actions" style="margin-bottom:10px"><button onclick="renderZoneHistory()">Refresh history</button><button onclick="exportZoneHistory()">Export history CSV</button><button onclick="clearZoneHistory()">Clear history</button></div>
   <div class="small" id="historyCount">No zone changes recorded yet.</div>
   <div style="overflow-x:auto">
    <table><thead><tr><th>TIME (MYT)</th><th>PAIR</th><th>PRICE</th><th>SUPPORT ZONE</th><th>RESISTANCE ZONE</th><th>STATUS</th></tr></thead><tbody id="zoneHistoryRows"><tr><td colspan="6" class="muted">History will appear after scans detect zone changes.</td></tr></tbody></table>
@@ -345,6 +345,8 @@ function renderResult(r){
 
  set("scorehint",r.score>=70?"Strong technical confluence":r.score>=50?"Moderate confluence":"Weak / incomplete confluence");
  set("buyzone",fmtZone(r.bz,d));set("sellzone",fmtZone(r.sz,d));
+ const bearishH1=r.structureH1.label==="BEARISH",bearishH4=r.structureH4.label==="BEARISH";
+ set("buyRiskLabel",bearishH1&&bearishH4?"COUNTER-TREND · HIGH RISK — H1 & H4 structure bearish":bearishH1||bearishH4?"MIXED TREND — one higher timeframe bearish":"Trend structure does not show H1/H4 bearish alignment.");
  const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")} ${z.estimated?"· EST. SWING":"· SWING"}<small style="display:block;opacity:.72;margin-top:4px">Swing reference: ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No zone found</span></div>`;
  $("supportList").innerHTML=renderLevels(r.supports,"SUPPORT");
  $("resistanceList").innerHTML=renderLevels(r.resistances,"RESISTANCE");
@@ -409,6 +411,18 @@ function renderZoneHistory(){
   return `<tr><td>${dt}</td><td>${x.symbol}</td><td>${fmt(x.price,x.digits)}</td><td>${z(x.support)}</td><td>${z(x.resistance)}</td><td>${x.status||"—"}</td></tr>`;
  }).join(""):'<tr><td colspan="6" class="muted">No zone changes recorded yet. Run a scan to start.</td></tr>';
 }
+function exportZoneHistory(){
+ const rows=readZoneHistory();
+ if(!rows.length){set("historyCount","No history data to export.");return;}
+ const cols=["time","symbol","price","support_lo","support_hi","support_price","resistance_lo","resistance_hi","resistance_price","status","signature"];
+ const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=[cols.join(","),...rows.map(x=>cols.map(k=>{
+  const v=k==="support_lo"?x.support?.lo:k==="support_hi"?x.support?.hi:k==="support_price"?x.support?.price:k==="resistance_lo"?x.resistance?.lo:k==="resistance_hi"?x.resistance?.hi:k==="resistance_price"?x.resistance?.price:x[k];
+  return esc(v);
+ }).join(","))].join("\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="ALI_FOREX_RADAR_ZONE_HISTORY.csv";a.click();URL.revokeObjectURL(url);
+}
 function clearZoneHistory(){
  if(!confirm("Clear all saved zone history from this browser?"))return;
  localStorage.removeItem(ZONE_HISTORY_KEY);renderZoneHistory();
@@ -455,7 +469,6 @@ async function scanOne(i){
  recordZoneAudit(i,out);
  renderWatchlist();
  if(i===selected) renderResult(out);
- recordZoneAudit(i,out);
  return out;
 }
 async function scanAll(all=false){
