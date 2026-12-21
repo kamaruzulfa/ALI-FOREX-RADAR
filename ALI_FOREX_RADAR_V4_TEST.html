@@ -372,7 +372,7 @@ function calc(p,sets,livePrice=null){
  const daily=nearestLevels(d1,price,atr(d1)||a,"D1",p.pipSize,isGold);
  const four=nearestLevels(h4,price,atr(h4)||a,"H4",p.pipSize,isGold);
  const one=nearestLevels(h1,price,a,"H1",p.pipSize,isGold);
- const micro15=nearestLevels(m15,price,atr(m15)||a,"M15",p.pipSize,isGold);
+ const micro15=nearestLevels(m15,price,atr(m15)||a,"M15",p.pipSize,false);
  const nearbyM15Resistance=micro15.resistances.filter(z=>z.lo>price).sort((x,y)=>x.lo-y.lo).slice(0,2);
  // Merge overlapping/near-identical levels across timeframes.
  const mergeLevels=(items,kind)=>{
