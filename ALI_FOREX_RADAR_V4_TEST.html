@@ -40,11 +40,14 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 </section>
 <div class="layout">
 <section class="card">
-<div class="toolbar" id="pairs"></div>
-<div class="toolbar"><span class="pill" id="chartSource">ALI chart · JustMarkets MT5</span><span class="pill">Timeframe</span><select id="tvframe" onchange="loadChart();if(results[selected])drawChartData(results[selected].chartData[this.value],results[selected])"><option value="5">5m</option><option value="15" selected>15m</option><option value="60">1H</option><option value="240">4H</option><option value="D">1D</option></select></div>
-<div class="chartbox" id="chart"><div id="priceChart" style="width:100%;height:100%"></div></div>
-<div class="foot">XAU/USD uses JustMarkets MT5 candles through the read-only Cloudflare bridge. All eight instruments use JustMarkets MT5 through the read-only Cloudflare bridge. Broker feeds, session prices and spreads can differ.</div>
-</section>
+<h2>NEARBY M15 RESISTANCE · MICRO ZONES</h2><div class="toolbar" id="pairs"></div>
+<div class="small">Up to five nearest M15 resistance zones above current price. Separate from H1/H4/Daily zones; original zone marking is unchanged.</div>
+<div id="nearbyM15List"><div class="zone neutral">Waiting for candle data</div></div>
+<h2 style="margin-top:18px">MARKET STRUCTURE & TREND</h2>
+<table><tr><th>TF</th><th>Structure</th><th>EMA</th></tr><tr><td>H4</td><td id="structureH4">—</td><td id="emaH4">—</td></tr><tr><td>H1</td><td id="structureH1">—</td><td id="emaH1">—</td></tr><tr><td>Daily</td><td id="structureD1">—</td><td id="emaD1">—</td></tr></table>
+<div class="zone neutral"><span>CANDLE PRESSURE</span><b id="candlePressure">Waiting for candles</b></div>
+<div class="small" id="trendExplanation">Structure is primary; EMA is supporting context. Forming candles are provisional until close.</div>
+<div class="foot">M15 micro-resistance is additional context only. Original H1/H4/Daily zone marking remains unchanged.</div></section>
 <aside class="card">
 <h2>TRADE RADAR · <span id="radarpair">XAU/USD</span></h2>
 <div class="zone buy"><span>BUY ZONE</span><b id="buyzone">Waiting for candles</b></div>
@@ -56,10 +59,6 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 <div class="k" style="margin-top:12px">RESISTANCE ZONES · above current price</div><div id="resistanceList"><div class="zone sell"><span>Waiting for candle data</span></div></div>
 <div class="small" id="zoneState">Levels are calculated from H1, H4 and Daily swings.</div>
 <div class="small">Entry prices are references, not mandatory touch prices. Wait for price to enter the zone and an M15 rejection/engulf confirmation. M5 is supporting context. If price has moved away after confirmation, wait for a pullback; do not chase.</div>
-<div class="zone neutral"><span>NEARBY M15 RESISTANCE</span><b id="m15NearbyResistance">Waiting for candles</b></div>
-<div class="small" id="m15NearbyNote">M15 micro-resistance is an extra nearby reference; it does not replace H1/H4/Daily zones or change original BUY/SELL marking.</div>
-<div class="zone neutral"><span>TREND ALIGNMENT CHECK</span><b id="trendAlignment">Waiting for candles</b></div>
-<div class="small" id="trendDetail">H1 / H4 / Daily trend and short-term H1 momentum.</div>
 <h2 style="margin-top:18px">MULTI-TIMEFRAME CONFIRMATION</h2>
 <table><tr><th>TF</th><th>Analysis</th><th>Status</th></tr>
 <tr><td>H4</td><td id="h4">—</td><td><span class="status">WAIT</span></td></tr>
@@ -102,18 +101,13 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
   </div>
  </details>
 </section>
-<section class="card" id="zoneAudit" style="margin-top:14px">
- <details>
-  <summary style="cursor:pointer;font-weight:750;letter-spacing:.5px;padding:4px 0">ZONE AUDIT · REACTION & OUTCOME <span class="muted" style="font-weight:400">(data collection)</span></summary>
-  <div class="small" style="margin:10px 0">Records M15 zone touches, rejection candles, closes through zones, and trend context. Stored in this browser only. Export CSV regularly. Audit never locks, removes, or modifies original radar zones.</div>
-  <div class="actions" style="margin-bottom:10px"><button onclick="renderZoneAudit()">Refresh audit</button><button onclick="exportZoneAudit()">Export audit CSV</button><button onclick="clearZoneAudit()">Clear audit</button></div>
-  <div class="small" id="auditCount">No audit events yet.</div>
-  <div style="overflow-x:auto"><table><thead><tr><th>TIME (MYT)</th><th>PAIR</th><th>EVENT</th><th>ZONE</th><th>M15 CLOSE</th><th>H1/H4/D1</th></tr></thead><tbody id="zoneAuditRows"><tr><td colspan="6" class="muted">Audit events will appear after scans.</td></tr></tbody></table></div>
- </details>
-</section>
-
+<section class="card" id="zoneAudit" style="margin-top:14px"><details>
+<summary style="cursor:pointer;font-weight:750;letter-spacing:.5px;padding:4px 0">ZONE AUDIT · TEST / RESPECT / BREAKOUT <span class="muted" style="font-weight:400">(data collection)</span></summary>
+<div class="small" style="margin:10px 0">Records M15 zone tests, respected zones, no-respect breaks, and breakouts after a previous respect. Browser-local storage only. Export CSV regularly.</div>
+<div class="actions" style="margin-bottom:10px"><button onclick="renderZoneAudit()">Refresh audit</button><button onclick="exportZoneAudit()">Export audit CSV</button><button onclick="clearZoneAudit()">Clear audit</button></div>
+<div class="small" id="auditCount">No audit events yet.</div><div style="overflow-x:auto"><table><thead><tr><th>TIME (MYT)</th><th>PAIR</th><th>EVENT</th><th>ZONE</th><th>M15 CLOSE</th><th>H1/H4/D1 STRUCTURE</th></tr></thead><tbody id="zoneAuditRows"><tr><td colspan="6" class="muted">Audit events will appear after scans.</td></tr></tbody></table></div>
+</details></section>
 </main>
-<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const MT5_BRIDGE_BASE="https://ali-market-bridge.faz-man58.workers.dev/latest?symbol=";
 const instruments=[
@@ -133,46 +127,6 @@ function set(id,v){$(id).textContent=v}
 function clock(){set("clock",new Date().toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour:"2-digit",minute:"2-digit"})+" MYT")}
 setInterval(clock,1000);clock();
 function renderPairs(){$("pairs").innerHTML=instruments.map((p,i)=>`<button class="${i===selected?'active':''}" onclick="selectPair(${i})">${p.symbol}</button>`).join("")}
-let chart=null,candleSeries=null,levelLines=[],chartResizeObserver=null;
-function loadChart(){
- const host=$("priceChart");
- if(!host)return;
- if(chartResizeObserver){chartResizeObserver.disconnect();chartResizeObserver=null;}
- if(chart){try{chart.remove()}catch(e){} chart=null;candleSeries=null;levelLines=[];}
- host.innerHTML="";
- if(!window.LightweightCharts){
-  host.innerHTML='<div style="padding:18px;color:#91a4b9">Chart library unavailable. Check internet connection.</div>';
-  set("feedStatus","Chart error: Lightweight Charts library did not load.");
-  return;
- }
- const w=Math.max(300,host.clientWidth||host.getBoundingClientRect().width||300);
- const h=Math.max(260,host.clientHeight||host.getBoundingClientRect().height||380);
- try{
-  chart=LightweightCharts.createChart(host,{
-   width:w,height:h,
-   layout:{background:{color:"#0b1726"},textColor:"#cbd8e6"},
-   grid:{vertLines:{color:"#1d3045"},horzLines:{color:"#1d3045"}},
-   rightPriceScale:{borderColor:"#26394e",visible:true,autoScale:true},
-   timeScale:{borderColor:"#26394e",timeVisible:true,secondsVisible:false,rightOffset:4},
-   crosshair:{mode:LightweightCharts.CrosshairMode.Normal}
-  });
-  candleSeries=chart.addCandlestickSeries({
-   upColor:"#25c98a",downColor:"#ff667a",borderUpColor:"#25c98a",
-   borderDownColor:"#ff667a",wickUpColor:"#25c98a",wickDownColor:"#ff667a"
-  });
-  chartResizeObserver=new ResizeObserver(()=>{
-   if(chart&&host.clientWidth>0&&host.clientHeight>0){
-    chart.applyOptions({width:host.clientWidth,height:host.clientHeight});
-   }
-  });
-  chartResizeObserver.observe(host);
-  const r=results[selected],tf=$("tvframe").value;
-  if(r&&r.chartData&&r.chartData[tf])drawChartData(r.chartData[tf],r);
- }catch(err){
-  host.innerHTML='<div style="padding:18px;color:#ff667a">Chart initialization failed: '+String(err.message||err)+'</div>';
-  set("feedStatus","Chart initialization error: "+String(err.message||err));
- }
-}
 function candleTimeToUnix(value){
  // Twelve Data commonly returns "YYYY-MM-DD HH:mm:ss". Safari/iOS does not
  // reliably parse that non-ISO format, so parse its parts explicitly.
@@ -183,55 +137,6 @@ function candleTimeToUnix(value){
  if(m)return Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])/1000);
  const parsed=Date.parse(raw);
  return Number.isFinite(parsed)?Math.floor(parsed/1000):NaN;
-}
-function drawChartData(data,r){
- if(!Array.isArray(data)){
-  set("feedStatus",`Chart error: no candle array for timeframe ${$("tvframe").value}.`);
-  return;
- }
- if(!chart||!candleSeries)loadChart();
- if(!chart||!candleSeries){
-  set("feedStatus","Chart error: chart or candlestick series is unavailable.");
-  return;
- }
- const byTime=new Map();
- let rejected=0;
- data.forEach(c=>{
-  const time=candleTimeToUnix(c.time);
-  const open=Number(c.open),high=Number(c.high),low=Number(c.low),close=Number(c.close);
-  if(Number.isFinite(time)&&time>0&&[open,high,low,close].every(Number.isFinite)&&
-     [open,high,low,close].every(v=>v>0)&&high>=Math.max(open,close)&&low<=Math.min(open,close)){
-   byTime.set(Math.floor(time),{time:Math.floor(time),open,high,low,close});
-  }else rejected++;
- });
- const mapped=[...byTime.values()].sort((a,b)=>a.time-b.time);
- if(!mapped.length){
-  set("feedStatus",`Chart error: 0 valid candles. Received ${data.length}; rejected ${rejected}; TF ${$("tvframe").value}.`);
-  return;
- }
- try{
-  candleSeries.setData(mapped);
-  levelLines.forEach(x=>{try{candleSeries.removePriceLine(x)}catch(e){}});
-  levelLines=[];
-  const add=(price,title,color,style)=>{
-   price=Number(price);
-   if(Number.isFinite(price)&&price>0)levelLines.push(candleSeries.createPriceLine({price,title,color,lineWidth:2,lineStyle:style,axisLabelVisible:true}));
-  };
-  (r.levels||[]).forEach(l=>add(l.price,`${l.tf} ${l.kind}`,l.kind==="SUPPORT"?"#25c98a":"#ff667a",l.tf==="D1"?0:l.tf==="H4"?2:1));
-  chart.timeScale().fitContent();
-  chart.priceScale("right").applyOptions({autoScale:true});
-  const host=$("priceChart");
-  const resize=()=>{
-   if(chart&&host.clientWidth>0&&host.clientHeight>0){
-    chart.applyOptions({width:host.clientWidth,height:host.clientHeight});
-    chart.timeScale().fitContent();
-   }
-  };
-  if(window.requestAnimationFrame)requestAnimationFrame(resize);else resize();
-  set("feedStatus",`Chart loaded: ${mapped.length} candles · ${$("tvframe").value} · rejected ${rejected} · ${new Date(mapped[0].time*1000).toLocaleString("en-MY")}`);
- }catch(err){
-  set("feedStatus",`Chart render error: ${String(err.message||err)}`);
- }
 }
 function selectPair(i){selected=i;renderPairs();loadChart();renderResult(results[i]);}
 function ema(values,period){if(values.length<period)return null;let k=2/(period+1),e=values.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=period;i<values.length;i++)e=values[i]*k+e*(1-k);return e}
@@ -356,6 +261,14 @@ async function candles(symbol,interval,key){
  candleCache.set(cacheKey,{time:Date.now(),data});
  return data;
 }
+function structureBias(candles){
+ const cs=Array.isArray(candles)?candles.slice(0,-1):[],highs=[],lows=[];
+ for(let i=2;i<cs.length-2;i++){const c=cs[i];if(c.high>cs[i-1].high&&c.high>cs[i-2].high&&c.high>=cs[i+1].high&&c.high>=cs[i+2].high)highs.push(c.high);if(c.low<cs[i-1].low&&c.low<cs[i-2].low&&c.low<=cs[i+1].low&&c.low<=cs[i+2].low)lows.push(c.low)}
+ if(highs.length<2||lows.length<2)return {label:"INSUFFICIENT"};
+ const h1=highs.at(-2),h2=highs.at(-1),l1=lows.at(-2),l2=lows.at(-1);
+ return {label:h2>h1&&l2>l1?"BULLISH":h2<h1&&l2<l1?"BEARISH":"MIXED"};
+}
+function candlePressure(closed,forming){const c=closed?.at(-1),f=forming?.at(-1),dir=x=>!x?"—":x.close>x.open?"BULLISH":x.close<x.open?"BEARISH":"DOJI";return {h1:dir(c),m15:dir(f)}}
 function calc(p,sets,livePrice=null){
  const h4=sets["4h"],h1=sets["1h"],m15=sets["15min"],m5=sets["5min"];
  const d1=Array.isArray(sets["1d"])&&sets["1d"].length?sets["1d"]:aggregateDaily(h4);
@@ -367,13 +280,14 @@ function calc(p,sets,livePrice=null){
  const trend4=e50h4>e200h4?"BULLISH":e50h4<e200h4?"BEARISH":"NEUTRAL";
  const closeD=d1.map(c=>c.close),e50d=ema(closeD,50),e200d=ema(closeD,200);
  const trendD=e50d>e200d?"BULLISH":e50d<e200d?"BEARISH":"NEUTRAL";
- const h1Recent=close1.slice(-10),h1Momentum=h1Recent.length>=10?(h1Recent.slice(5).reduce((x,y)=>x+y,0)/5>h1Recent.slice(0,5).reduce((x,y)=>x+y,0)/5?"RISING":"FALLING"):"INSUFFICIENT";
+ const structureH1=structureBias(h1),structureH4=structureBias(h4),structureD1=structureBias(d1);
+ const candleState=candlePressure(h1.slice(0,-1),m15.slice(0,-1));
  const isGold=p.symbol==="XAU/USD";
  const daily=nearestLevels(d1,price,atr(d1)||a,"D1",p.pipSize,isGold);
  const four=nearestLevels(h4,price,atr(h4)||a,"H4",p.pipSize,isGold);
  const one=nearestLevels(h1,price,a,"H1",p.pipSize,isGold);
- const micro15=nearestLevels(m15,price,atr(m15)||a,"M15",p.pipSize,false);
- const nearbyM15Resistance=micro15.resistances.filter(z=>z.lo>price).sort((x,y)=>x.lo-y.lo).slice(0,2);
+ const m15Levels=nearestLevels(m15,price,atr(m15)||a,"M15",p.pipSize,false);
+ const nearbyM15Resistance=m15Levels.resistances.filter(z=>z.lo>price).sort((x,y)=>x.lo-y.lo).slice(0,5);
  // Merge overlapping/near-identical levels across timeframes.
  const mergeLevels=(items,kind)=>{
   const sorted=[...items].filter(z=>z&&Number.isFinite(Number(z.price)))
@@ -414,22 +328,21 @@ function calc(p,sets,livePrice=null){
   ...resistances.map(z=>({price:z.price,tf:z.tfs.join("/"),kind:"RESISTANCE"}))
  ];
  const state=price<=(bz?.hi??-Infinity)?"SUPPORT AREA":price>=(sz?.lo??Infinity)?"RESISTANCE AREA":"BETWEEN LEVELS";
- return {price,trend1,trend4,trendD,h1Momentum,nearbyM15Resistance,bz,sz,support,resistance,supports,resistances,inBuy,inSell,m15buy,m5buy,m15sell,m5sell,direction,radarState,missedBuy,missedSell,score,atr:a,rsi:rsi(close1),buyPlan,sellPlan,levels,zoneState:state,chartData:{"5":m5,"15":m15,"60":h1,"240":h4,"D":d1}};
+ return {price,trend1,trend4,trendD,structureH1,structureH4,structureD1,candleState,nearbyM15Resistance,bz,sz,support,resistance,supports,resistances,inBuy,inSell,m15buy,m5buy,m15sell,m5sell,direction,radarState,missedBuy,missedSell,score,atr:a,rsi:rsi(close1),buyPlan,sellPlan,levels,zoneState:state,chartData:{"5":m5,"15":m15,"60":h1,"240":h4,"D":d1}};
 }
 function renderResult(r){
  const p=instruments[selected];set("pairname",p.symbol);set("pairdesc",p.desc);set("radarpair",p.symbol);
- if(r)set("chartSource",r.feedLabel==="JustMarkets MT5"?"ALI chart · JustMarkets MT5":"ALI chart · Twelve Data");
- else set("chartSource","ALI chart · JustMarkets MT5");
  if(!r){set("price","—");set("change","Connect API key and scan");set("trend","—");set("score","— / 100");set("buyzone","Waiting for candles");set("sellzone","Waiting for candles");set("signal","DATA REQUIRED");return;}
  const d=p.digits;
  set("price",fmt(r.price,d));set("change",r.feedLabel==="JustMarkets MT5"?`MT5 bid ${fmt(r.bid,d)} · ask ${fmt(r.ask,d)}${r.feedAge!==null?` · snapshot ${r.feedAge}s ago`:""}`:`${r.feedLabel||"Market feed"} · RSI ${fmt(r.rsi,1)} · ATR ${fmt(r.atr,d)}`);
  set("trend",r.trend1+" / "+r.trend4);set("score",r.score+" / 100");
- set("trendAlignment",r.trend1+" / "+r.trend4+" / "+r.trendD+" · H1 "+r.h1Momentum);
- const mixed=[r.trend1,r.trend4,r.trendD].some(x=>x==="BULLISH")&&[r.trend1,r.trend4,r.trendD].some(x=>x==="BEARISH");
- set("trendDetail",mixed?"MIXED TIMEFRAMES: bullish higher-timeframe bias may coexist with short-term bearish pressure. Check H1 momentum and M15 structure.":r.trend1===r.trend4&&r.trend4===r.trendD?"H1, H4 and Daily aligned; still verify price structure and nearby resistance.":"TIMEFRAME DIVERGENCE: one bullish label alone does not mean price is currently rising.");
- const near=r.nearbyM15Resistance||[];
- set("m15NearbyResistance",near.length?near.map(z=>fmtZone(z,d)).join(" | "):"No nearby M15 resistance detected");
- set("m15NearbyNote",near.length?near.map(z=>"M15 "+fmtZone(z,d)+" (swing "+fmt(z.price,d)+")").join(" · ")+" · Additional context only.":"No M15 swing resistance above current price in available candle window.");
+ set("structureH1",r.structureH1.label);set("structureH4",r.structureH4.label);set("structureD1",r.structureD1.label);
+ set("emaH1",r.trend1);set("emaH4",r.trend4);set("emaD1",r.trendD);
+ const micro=r.nearbyM15Resistance||[];
+ $("nearbyM15List").innerHTML=micro.length?micro.map((z,i)=>'<div class="zone sell"><span>'+(i+1)+'. M15 · MICRO RESISTANCE<small style="display:block;opacity:.72;margin-top:4px">Swing '+fmt(z.price,d)+'</small></span><b>'+fmtZone(z,d)+'</b></div>').join(""):'<div class="zone neutral">No nearby M15 resistance detected</div>';
+ set("candlePressure","H1 CLOSED: "+r.candleState.h1+" · M15 FORMING: "+r.candleState.m15);
+ set("trendExplanation","Structure H1/H4/D1: "+r.structureH1.label+" / "+r.structureH4.label+" / "+r.structureD1.label+". EMA H1/H4/D1: "+r.trend1+" / "+r.trend4+" / "+r.trendD+". Forming M15 candle is provisional.");
+
  set("scorehint",r.score>=70?"Strong technical confluence":r.score>=50?"Moderate confluence":"Weak / incomplete confluence");
  set("buyzone",fmtZone(r.bz,d));set("sellzone",fmtZone(r.sz,d));
  const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")} ${z.estimated?"· EST. SWING":"· SWING"}<small style="display:block;opacity:.72;margin-top:4px">Swing reference: ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No zone found</span></div>`;
@@ -449,49 +362,18 @@ function renderResult(r){
  set("sellTP",s?[s.tp1,s.tp2,s.tp3].filter(v=>v!==null&&v!==undefined).map(v=>fmt(v,d)).join(" / ")||"No opposing support found":"—");
  const riskLabel=plan=>plan?`${plan.riskPips.toFixed(1)} pips${p.symbol==="XAU/USD"&&Number.isFinite(plan.bufferPips)?` (${plan.bufferPips.toFixed(1)} beyond zone)`:""}`:"—";
  set("planStatus",`${b?.tooWide?"BUY SL TOO WIDE · WAIT":""}${b?.tooWide&&s?.tooWide?" / ":""}${s?.tooWide?"SELL SL TOO WIDE · WAIT":""}${(b?.tooWide||s?.tooWide)?" · ":""}SL BUY ${riskLabel(b)} / SELL ${riskLabel(s)} · TP: ${b?.tpSource||"—"} / ${s?.tpSource||"—"} · RR BUY ${b?.rr||"—"} · SELL ${s?.rr||"—"} · M15 primary / M5 support`);
- drawChartData(r.chartData[$("tvframe").value],r);
 }
 
 
-const ZONE_AUDIT_KEY="aliForexZoneAuditV1";
+const ZONE_AUDIT_KEY="aliForexZoneAuditV2",ZONE_AUDIT_STATE_KEY="aliForexZoneAuditStateV2";
 function readZoneAudit(){try{const x=JSON.parse(localStorage.getItem(ZONE_AUDIT_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
-function addZoneAudit(i,event,zone,candle,r){
- const p=instruments[i],rows=readZoneAudit(),time=candle?.time;
- const id=[p.symbol,event,zone?.lo,zone?.hi,time].join("|");
- if(rows.some(x=>x.id===id))return;
- rows.unshift({id,time:new Date().toISOString(),symbol:p.symbol,event,lo:zone?.lo??null,hi:zone?.hi??null,close:candle?.close??r.price,digits:p.digits,h1:r.trend1,h4:r.trend4,d1:r.trendD,momentum:r.h1Momentum});
- try{localStorage.setItem(ZONE_AUDIT_KEY,JSON.stringify(rows.slice(0,1500)))}catch(e){set("feedStatus","Audit storage full; export CSV and clear old events.");}
-}
-function recordZoneAudit(i,r){
- const cs=r.chartData?.["15"]||[],closed=cs.slice(0,-1).slice(-8);if(!closed.length)return;
- for(const c of closed){
-  if(r.bz&&c.low<=r.bz.hi&&c.high>=r.bz.lo){
-   addZoneAudit(i,"BUY ZONE TEST",r.bz,c,r);
-   const range=c.high-c.low,lower=Math.min(c.open,c.close)-c.low;
-   if(c.close>c.open&&range>0&&lower>range*.35)addZoneAudit(i,"BUY REJECTION",r.bz,c,r);
-   if(c.close<r.bz.lo)addZoneAudit(i,"BUY ZONE CLOSE-BREAK",r.bz,c,r);
-  }
-  if(r.sz&&c.high>=r.sz.lo&&c.low<=r.sz.hi){
-   addZoneAudit(i,"SELL ZONE TEST",r.sz,c,r);
-   const range=c.high-c.low,upper=c.high-Math.max(c.open,c.close);
-   if(c.close<c.open&&range>0&&upper>range*.35)addZoneAudit(i,"SELL REJECTION",r.sz,c,r);
-   if(c.close>r.sz.hi)addZoneAudit(i,"SELL ZONE CLOSE-BREAK",r.sz,c,r);
-  }
- }
- renderZoneAudit();
-}
-function renderZoneAudit(){
- const rows=readZoneAudit(),body=$("zoneAuditRows");if(!body)return;
- set("auditCount",rows.length+" audit events saved in this browser (maximum 1,500).");
- body.innerHTML=rows.slice(0,80).map(x=>{const dt=new Date(x.time).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour12:false});const z=x.lo==null?"—":fmt(x.lo,x.digits)+"–"+fmt(x.hi,x.digits);return "<tr><td>"+dt+"</td><td>"+x.symbol+"</td><td>"+x.event+"</td><td>"+z+"</td><td>"+fmt(x.close,x.digits)+"</td><td>"+x.h1+"/"+x.h4+"/"+x.d1+" · "+x.momentum+"</td></tr>"}).join("")||'<tr><td colspan="6" class="muted">No audit events yet. Run scans to start.</td></tr>';
-}
-function exportZoneAudit(){
- const rows=readZoneAudit();if(!rows.length){set("auditCount","No audit data to export.");return;}
- const cols=["time","symbol","event","lo","hi","close","h1","h4","d1","momentum"],esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- const csv=[cols.join(","),...rows.map(x=>cols.map(k=>esc(x[k])).join(","))].join("\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ALI_FOREX_RADAR_ZONE_AUDIT.csv";a.click();URL.revokeObjectURL(url);
-}
-function clearZoneAudit(){if(!confirm("Clear audit events? Export CSV first if needed."))return;localStorage.removeItem(ZONE_AUDIT_KEY);renderZoneAudit();}
+function readZoneAuditState(){try{return JSON.parse(localStorage.getItem(ZONE_AUDIT_STATE_KEY)||"{}")||{}}catch(e){return {}}}
+function auditEvent(i,event,zone,c,r){const p=instruments[i],rows=readZoneAudit();rows.unshift({time:new Date().toISOString(),symbol:p.symbol,event,lo:zone.lo,hi:zone.hi,close:c.close,digits:p.digits,h1:r.structureH1.label,h4:r.structureH4.label,d1:r.structureD1.label,emaH1:r.trend1,emaH4:r.trend4});try{localStorage.setItem(ZONE_AUDIT_KEY,JSON.stringify(rows.slice(0,2000)))}catch(e){set("feedStatus","Audit storage full. Export CSV and clear older records.")}}
+function processAuditSide(i,side,zone,c,r,state){if(!zone)return;const key=instruments[i].symbol+"|"+side+"|"+Number(zone.lo).toFixed(5)+"|"+Number(zone.hi).toFixed(5);let st=state[key]||{tested:false,respected:false,lastTime:0};const ct=Number(c.time)||0;if(ct<=st.lastTime)return;const touched=c.low<=zone.hi&&c.high>=zone.lo;if(touched&&!st.tested){auditEvent(i,side+" ZONE TEST",zone,c,r);st.tested=true}const broke=side==="BUY"?c.close<zone.lo:c.close>zone.hi;const held=side==="BUY"?c.close>zone.hi&&c.close>c.open:c.close<zone.lo&&c.close<c.open;if(broke){auditEvent(i,st.respected?side+" BREAKOUT AFTER RESPECT":side+" NO RESPECT · BREAK",zone,c,r);st.broken=true}else if(touched&&held&&!st.respected){auditEvent(i,side+" ZONE RESPECTED",zone,c,r);st.respected=true}st.lastTime=ct;state[key]=st}
+function recordZoneAudit(i,r){const cs=r.chartData?.["15"]||[],c=cs.length>=2?cs[cs.length-2]:null;if(!c)return;const state=readZoneAuditState(),lastKey=instruments[i].symbol+"|lastM15";if(Number(state[lastKey]||0)>=Number(c.time))return;processAuditSide(i,"BUY",r.bz,c,r,state);processAuditSide(i,"SELL",r.sz,c,r,state);state[lastKey]=Number(c.time)||Date.now();try{localStorage.setItem(ZONE_AUDIT_STATE_KEY,JSON.stringify(state))}catch(e){}renderZoneAudit()}
+function renderZoneAudit(){const rows=readZoneAudit(),body=$("zoneAuditRows");if(!body)return;set("auditCount",rows.length+" audit events saved in this browser (maximum 2,000).");body.innerHTML=rows.slice(0,100).map(x=>{const dt=new Date(x.time).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour12:false});return "<tr><td>"+dt+"</td><td>"+x.symbol+"</td><td>"+x.event+"</td><td>"+fmt(x.lo,x.digits)+"–"+fmt(x.hi,x.digits)+"</td><td>"+fmt(x.close,x.digits)+"</td><td>"+x.h1+"/"+x.h4+"/"+x.d1+"</td></tr>"}).join("")||'<tr><td colspan="6" class="muted">No audit events yet. Run scans to start.</td></tr>'}
+function exportZoneAudit(){const rows=readZoneAudit();if(!rows.length){set("auditCount","No audit data to export.");return}const cols=["time","symbol","event","lo","hi","close","h1","h4","d1","emaH1","emaH4"],esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[cols.join(","),...rows.map(x=>cols.map(k=>esc(x[k])).join(","))].join("\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ALI_FOREX_RADAR_ZONE_AUDIT.csv";a.click();URL.revokeObjectURL(url)}
+function clearZoneAudit(){if(!confirm("Clear audit events and tracking state? Export CSV first if needed."))return;localStorage.removeItem(ZONE_AUDIT_KEY);localStorage.removeItem(ZONE_AUDIT_STATE_KEY);renderZoneAudit()}
 
 const ZONE_HISTORY_KEY="aliForexZoneHistoryV1";
 function readZoneHistory(){
@@ -573,6 +455,7 @@ async function scanOne(i){
  recordZoneAudit(i,out);
  renderWatchlist();
  if(i===selected) renderResult(out);
+ recordZoneAudit(i,out);
  return out;
 }
 async function scanAll(all=false){
@@ -595,6 +478,6 @@ async function scanAll(all=false){
 function renderWatchlist(){$("watchlist").innerHTML=instruments.map((p,i)=>{let r=results[i];return `<tr><td><button onclick="selectPair(${i})">${p.symbol}</button></td><td>${r?r.trend1:"—"}</td><td>${r?fmt(r.price,p.digits):"—"}</td><td>${r?(r.direction!=="WAIT"?r.direction+" CONFIRMED":r.inBuy?"BUY ZONE · WAIT":r.inSell?"SELL ZONE · WAIT":"WAIT"):"Not scanned"}</td></tr>`}).join("")}
 function setTimer(){if(timer)clearInterval(timer);let s=+$("refresh").value;if(s)timer=setInterval(()=>scanAll(true),s*1000)}
 $("refresh").addEventListener("change",setTimer);$("newsRisk").addEventListener("change",()=>renderResult(results[selected]));
-renderPairs();loadChart();setTimer();renderZoneHistory();renderZoneAudit();
+renderPairs();setTimer();renderZoneHistory();renderZoneAudit();
 </script>
 </body></html>
