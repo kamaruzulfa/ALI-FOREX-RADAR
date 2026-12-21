@@ -93,7 +93,7 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 <section class="card" id="zoneHistory" style="margin-top:14px">
  <details>
   <summary style="cursor:pointer;font-weight:750;letter-spacing:.5px;padding:4px 0">ZONE HISTORY · DATA COLLECTION <span class="muted" style="font-weight:400">(bottom section)</span></summary>
-  <div class="small" style="margin:10px 0">Automatically records a new snapshot when a pair's support/resistance zones change. Stored in this browser only, up to 300 records.</div>
+  <div class="small" style="margin:10px 0">Automatically records a new snapshot when a pair's support/resistance zones change. Stored in this browser only, up to 3,000 records.</div>
   <div class="actions" style="margin-bottom:10px"><button onclick="renderZoneHistory()">Refresh history</button><button onclick="exportZoneHistory()">Export history CSV</button><button onclick="clearZoneHistory()">Clear history</button></div>
   <div class="small" id="historyCount">No zone changes recorded yet.</div>
   <div style="overflow-x:auto">
@@ -398,13 +398,13 @@ function recordZoneHistory(i,r){
   status:r.radarState,signature,time:new Date().toISOString()
  };
  history.unshift(row);
- localStorage.setItem(ZONE_HISTORY_KEY,JSON.stringify(history.slice(0,300)));
+ localStorage.setItem(ZONE_HISTORY_KEY,JSON.stringify(history.slice(0,3000)));
  renderZoneHistory();
 }
 function renderZoneHistory(){
  const history=readZoneHistory(),body=$("zoneHistoryRows");
  if(!body)return;
- set("historyCount",`${history.length} zone-change records saved in this browser (maximum 300).`);
+ set("historyCount",`${history.length} zone-change records saved in this browser (maximum 3,000).`);
  body.innerHTML=history.length?history.slice(0,50).map(x=>{
   const dt=new Date(x.time).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour12:false});
   const z=v=>v?`${fmt(v.lo,x.digits)}–${fmt(v.hi,x.digits)}`:"—";
