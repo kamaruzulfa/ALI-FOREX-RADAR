@@ -375,7 +375,7 @@ function readZoneAudit(){try{const x=JSON.parse(localStorage.getItem(ZONE_AUDIT_
 function readZoneAuditState(){try{return JSON.parse(localStorage.getItem(ZONE_AUDIT_STATE_KEY)||"{}")||{}}catch(e){return {}}}
 function auditEvent(i,event,zone,c,r,extra={}){
  const p=instruments[i],rows=readZoneAudit(),ct=Number(c.time)||0;
- rows.unshift({time:new Date(ct*1000).toISOString(),candle_time:ct,symbol:p.symbol,event,zone_id:zone.id||"",tf:zone.tf||"",side:zone.side||"",lo:zone.lo,hi:zone.hi,zone_price:zone.price,open:c.open,high:c.high,low:c.low,close:c.close,tick_volume:c.tick_volume||0,h1:r.structureH1.label,h4:r.structureH4.label,d1:r.structureD1.label,emaH1:r.trend1,emaH4:r.trend4,...extra});
+ rows.unshift({time:new Date(ct*1000).toISOString(),candle_time:ct,symbol:p.symbol,event,digits:p.digits,zone_id:zone.id||"",tf:zone.tf||"",side:zone.side||"",lo:zone.lo,hi:zone.hi,zone_price:zone.price,open:c.open,high:c.high,low:c.low,close:c.close,tick_volume:c.tick_volume||0,h1:r.structureH1.label,h4:r.structureH4.label,d1:r.structureD1.label,emaH1:r.trend1,emaH4:r.trend4,...extra});
  try{localStorage.setItem(ZONE_AUDIT_KEY,JSON.stringify(rows.slice(0,ZONE_AUDIT_MAX)))}catch(e){set("feedStatus","Audit storage full. Export CSV and clear older records.")}
 }
 function auditZoneKey(symbol,z){return symbol+"|"+(z.id||[z.side,z.tf,Number(z.price).toFixed(6)].join("|"))}
@@ -415,7 +415,7 @@ function recordZoneAudit(i,r){
  if(Number(state[lastKey]||0)>=ct)return;
  const prefix=instruments[i].symbol+"|";
  for(const [key,st] of Object.entries(state)){
-  if(!key.startsWith(prefix)||key===lastKey||!st||!["TESTED","RESPECTED"].includes(st.status)||ct<=Number(st.lastTime||0))continue;
+  if(!key.startsWith(prefix)||key===lastKey||!st||!["WATCH","TESTED","RESPECTED"].includes(st.status)||ct<=Number(st.lastTime||0))continue;
   const z={id:st.id,side:st.side,tf:st.tf,lo:Number(st.lo),hi:Number(st.hi),price:Number(st.price)};
   if(Number.isFinite(z.lo)&&Number.isFinite(z.hi))updateAuditZone(i,z,c,r,state);
  }
