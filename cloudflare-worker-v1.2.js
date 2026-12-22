@@ -63,9 +63,22 @@ async function recordClosedM15(env, market) {
   const serverUtcOffsetSeconds = Math.round(rawOffset / 900) * 900;
   const stamp = brokerCandleTime - serverUtcOffsetSeconds;
   const dedupeKey = `audit:last-m15:${symbol}`;
-  const previous = await env.ALI_MARKET_DATA.get(dedupeKey);
+  const previousRaw = await env.ALI_MARKET_DATA.get(dedupeKey);
+  let previousUtc = NaN;
+  if (previousRaw) {
+    try {
+      const parsed = JSON.parse(previousRaw);
+      if (parsed && typeof parsed === "object" && Number.isFinite(Number(parsed.candle_time_utc))) {
+        previousUtc = Number(parsed.candle_time_utc);
+      } else {
+        previousUtc = Number(previousRaw) - serverUtcOffsetSeconds; // migrate legacy broker-clock value
+      }
+    } catch {
+      previousUtc = Number(previousRaw) - serverUtcOffsetSeconds; // migrate legacy broker-clock value
+    }
+  }
 
-  if (previous && Number(previous) >= stamp) {
+  if (Number.isFinite(previousUtc) && previousUtc >= stamp) {
     return { recorded: false, reason: "already_recorded" };
   }
 
@@ -92,7 +105,7 @@ async function recordClosedM15(env, market) {
   await env.ALI_MARKET_DATA.put(eventKey, JSON.stringify(event), {
     expirationTtl: AUDIT_TTL
   });
-  await env.ALI_MARKET_DATA.put(dedupeKey, String(stamp), {
+  await env.ALI_MARKET_DATA.put(dedupeKey, JSON.stringify({ candle_time_utc: stamp, server_utc_offset_seconds: serverUtcOffsetSeconds }), {
     expirationTtl: AUDIT_TTL
   });
 
