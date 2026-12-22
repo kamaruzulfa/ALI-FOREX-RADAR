@@ -52,7 +52,16 @@ async function recordClosedM15(env, market) {
   const symbol = normalizeSymbol(market.symbol);
   if (!symbol) return { recorded: false, reason: "missing_symbol" };
 
-  const stamp = Number(candle.time);
+  const brokerCandleTime = Number(candle.time);
+  const receivedMs = market?.received_at ? Date.parse(market.received_at) : NaN;
+  const quoteTime = Number(market?.quote_time);
+  const rawOffset = Number.isFinite(quoteTime) && Number.isFinite(receivedMs)
+    ? quoteTime - receivedMs / 1000 : NaN;
+  if (!Number.isFinite(rawOffset) || Math.abs(rawOffset) > 14 * 3600) {
+    return { recorded: false, reason: "cannot_determine_broker_utc_offset" };
+  }
+  const serverUtcOffsetSeconds = Math.round(rawOffset / 900) * 900;
+  const stamp = brokerCandleTime - serverUtcOffsetSeconds;
   const dedupeKey = `audit:last-m15:${symbol}`;
   const previous = await env.ALI_MARKET_DATA.get(dedupeKey);
 
@@ -64,6 +73,8 @@ async function recordClosedM15(env, market) {
     type: "M15_CANDLE_CLOSED",
     symbol,
     candle_time: stamp,
+    broker_candle_time: brokerCandleTime,
+    server_utc_offset_seconds: serverUtcOffsetSeconds,
     recorded_at: new Date().toISOString(),
     open: Number(candle.open),
     high: Number(candle.high),
