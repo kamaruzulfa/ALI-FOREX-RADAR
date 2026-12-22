@@ -249,6 +249,7 @@ export default {
       }
       events.sort((a, b) => Number(b.candle_time) - Number(a.candle_time));
       const lastRunRaw = await env.ALI_MARKET_DATA.get("audit:worker:last_run");
+      const lastErrorRaw = await env.ALI_MARKET_DATA.get("audit:worker:last_error");
       return reply({
         ok: true,
         version: "1.2",
@@ -257,6 +258,7 @@ export default {
         total_in_page: events.length,
         retention_days: 30,
         last_cron_run: lastRunRaw ? JSON.parse(lastRunRaw) : null,
+        last_cron_error: lastErrorRaw ? JSON.parse(lastErrorRaw) : null,
         events: events.slice(0, MAX_AUDIT_RETURN)
       });
     }
