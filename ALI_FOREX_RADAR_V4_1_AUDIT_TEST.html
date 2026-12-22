@@ -375,20 +375,26 @@ function readZoneAudit(){try{const x=JSON.parse(localStorage.getItem(ZONE_AUDIT_
 const ZONE_AUDIT_TIME_FIX_KEY="aliForexZoneAuditTimeFixV41";
 function migrateZoneAuditTimes(offsetSeconds){
  const previous=Number(localStorage.getItem(ZONE_AUDIT_TIME_FIX_KEY)||0);
- if(previous===offsetSeconds)return;
- // Existing V4.1 audit rows were stored using broker-server epoch as if it were UTC.
- // Shift their event/candle timestamps once; retain a marker for traceability.
+ if(previous)return;
+ // One-time migration of existing browser audit rows from broker-server epoch to UTC.
  const rows=readZoneAudit();
  if(rows.length){
-  const shift=offsetSeconds-previous;
   for(const row of rows){
    const ms=Date.parse(row.time);
-   if(Number.isFinite(ms))row.time=new Date(ms-shift*1000).toISOString();
-   if(Number.isFinite(Number(row.candle_time)))row.candle_time=Number(row.candle_time)-shift;
+   if(Number.isFinite(ms))row.time=new Date(ms-offsetSeconds*1000).toISOString();
+   if(Number.isFinite(Number(row.candle_time)))row.candle_time=Number(row.candle_time)-offsetSeconds;
    row.time_offset_corrected_seconds=offsetSeconds;
   }
   try{localStorage.setItem(ZONE_AUDIT_KEY,JSON.stringify(rows))}catch(e){set("feedStatus","Could not migrate old audit timestamps; export existing CSV before continuing.")}
  }
+ const state=readZoneAuditState();
+ for(const [key,value] of Object.entries(state)){
+  if(key.endsWith("|lastM15")){if(Number.isFinite(Number(value)))state[key]=Number(value)-offsetSeconds;continue;}
+  if(value&&typeof value==="object"){
+   for(const field of ["lastTime","testTime","endTime"])if(Number.isFinite(Number(value[field]))&&Number(value[field])>0)value[field]=Number(value[field])-offsetSeconds;
+  }
+ }
+ try{localStorage.setItem(ZONE_AUDIT_STATE_KEY,JSON.stringify(state))}catch(e){}
  localStorage.setItem(ZONE_AUDIT_TIME_FIX_KEY,String(offsetSeconds));
 }
 
