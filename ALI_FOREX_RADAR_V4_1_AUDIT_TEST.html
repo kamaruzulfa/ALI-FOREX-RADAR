@@ -372,7 +372,7 @@ function renderResult(r){
 const ZONE_AUDIT_KEY="aliForexZoneAuditV41",ZONE_AUDIT_STATE_KEY="aliForexZoneAuditStateV41";
 const ZONE_AUDIT_MAX=5000,ZONE_AUDIT_TRACK_MAX=600;
 function readZoneAudit(){try{const x=JSON.parse(localStorage.getItem(ZONE_AUDIT_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
-const ZONE_AUDIT_TIME_FIX_KEY="aliForexZoneAuditTimeFixV41";
+const ZONE_AUDIT_TIME_FIX_KEY="aliForexZoneAuditTimeFixV41_v2";
 function migrateZoneAuditTimes(offsetSeconds){
  const previous=Number(localStorage.getItem(ZONE_AUDIT_TIME_FIX_KEY)||0);
  if(previous)return;
