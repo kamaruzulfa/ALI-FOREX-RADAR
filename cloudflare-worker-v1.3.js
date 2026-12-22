@@ -1,4 +1,4 @@
-// ALI FOREX RADAR - Cloudflare Worker v1.3
+// ALI FOREX RADAR - Cloudflare Worker v1.4
 // Bindings:
 //   KV namespace: ALI_MARKET_DATA
 //   Secret: BRIDGE_SECRET
@@ -78,7 +78,17 @@ async function recordClosedM15(env, market) {
   }
 
   if (Number.isFinite(previousUtc) && previousUtc >= stamp) {
-    return { recorded: false, reason: "already_recorded" };
+    return {
+      recorded: false,
+      reason: "already_recorded",
+      symbol,
+      candle_time: stamp,
+      candle: {
+        open: Number(candle.open), high: Number(candle.high),
+        low: Number(candle.low), close: Number(candle.close),
+        tick_volume: Number(candle.tick_volume) || 0
+      }
+    };
   }
 
   const event = {
@@ -209,7 +219,7 @@ async function saveZoneEvent(env,symbol,event) {
 async function runZoneAudit(env,market,candle,utcStamp) {
  const built=buildAuditZones(market);
  if(!built)return {processed:false,reason:"insufficient_zone_candles"};
- const {p,zones}=built,symbol=p.symbol,stateKey="audit:zone-state:"+p.mt5;
+ const {p,zones}=built,symbol=p.mt5,stateKey="audit:zone-state:"+p.mt5;
  let state={};
  try{state=JSON.parse(await env.ALI_MARKET_DATA.get(stateKey)||"{}")||{};}catch{}
  const ct=Number(utcStamp),c={...candle,time:ct};
@@ -289,10 +299,11 @@ async function runAuditSweep(env) {
       try {
         const market = JSON.parse(raw);
         const result = await recordClosedM15(env, market);
-        if (result.recorded) {
-          recorded++;
-          const candle = (market.timeframes.M15 || []).filter(validCandle).sort((a,b)=>a.time-b.time).at(-2);
-          const zoneResult = await runZoneAudit(env, market, candle, result.candle_time);
+        if (result.recorded) recorded++;
+        // Run zone audit even when the M15 candle was already stored by an earlier
+        // Worker version. Zone state deduplicates repeated processing by candle time.
+        if (result.candle_time && result.candle) {
+          const zoneResult = await runZoneAudit(env, market, result.candle, result.candle_time);
           result.zone_audit = zoneResult;
         }
         results.push(result);
@@ -329,7 +340,7 @@ export default {
       return reply({
         ok: true,
         service: "ALI Data Bridge",
-        version: "1.3",
+        version: "1.4",
         mode: "MT5 push + scheduled server-side V4.1 zone audit",
         storage: Boolean(env.ALI_MARKET_DATA),
         authentication: Boolean(env.BRIDGE_SECRET),
@@ -458,7 +469,7 @@ export default {
         if (value) { try { events.push(JSON.parse(value)); } catch {} }
       }
       events.sort((a,b)=>Number(b.candle_time)-Number(a.candle_time));
-      return reply({ok:true,version:"1.3",symbol:symbol||"ALL",returned:Math.min(events.length,100),total_in_page:events.length,retention_days:30,events:events.slice(0,100)});
+      return reply({ok:true,version:"1.4",symbol:symbol||"ALL",returned:Math.min(events.length,100),total_in_page:events.length,retention_days:30,events:events.slice(0,100)});
     }
 
     if (url.pathname === "/run-audit" && req.method === "POST") {
