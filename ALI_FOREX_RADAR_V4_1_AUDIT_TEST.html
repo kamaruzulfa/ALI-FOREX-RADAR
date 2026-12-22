@@ -369,7 +369,7 @@ function renderResult(r){
 
 
 // V4.1 AUDIT ENGINE: observes all generated timeframe candidates; does not alter trading zones.
-const ZONE_AUDIT_KEY="aliForexZoneAuditV2",ZONE_AUDIT_STATE_KEY="aliForexZoneAuditStateV2";
+const ZONE_AUDIT_KEY="aliForexZoneAuditV41",ZONE_AUDIT_STATE_KEY="aliForexZoneAuditStateV41";
 const ZONE_AUDIT_MAX=5000,ZONE_AUDIT_TRACK_MAX=600;
 function readZoneAudit(){try{const x=JSON.parse(localStorage.getItem(ZONE_AUDIT_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
 function readZoneAuditState(){try{return JSON.parse(localStorage.getItem(ZONE_AUDIT_STATE_KEY)||"{}")||{}}catch(e){return {}}}
