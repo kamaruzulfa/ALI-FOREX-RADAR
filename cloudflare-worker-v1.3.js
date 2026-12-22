@@ -453,7 +453,7 @@ export default {
       const page = await env.ALI_MARKET_DATA.list({ prefix, limit: 1000 });
       const events = [];
       for (const key of page.keys) {
-        if (symbol && !key.name.includes("|" + symbol + "|")) continue;
+        if (symbol && !key.name.includes(":" + symbol + "|")) continue;
         const value = await env.ALI_MARKET_DATA.get(key.name);
         if (value) { try { events.push(JSON.parse(value)); } catch {} }
       }
