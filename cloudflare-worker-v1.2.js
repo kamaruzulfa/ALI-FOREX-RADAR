@@ -276,6 +276,39 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(runAuditSweep(env));
+    console.log("ALI_CRON_START", new Date(controller.scheduledTime).toISOString());
+    ctx.waitUntil((async () => {
+      try {
+        const result = await runAuditSweep(env);
+        const status = {
+          ran_at: new Date().toISOString(),
+          scheduled_time: new Date(controller.scheduledTime).toISOString(),
+          success: true,
+          scanned_symbols: result.scanned_symbols,
+          new_m15_records: result.new_m15_records
+        };
+        await env.ALI_MARKET_DATA.put("audit:worker:last_run", JSON.stringify(status), {
+          expirationTtl: AUDIT_TTL
+        });
+        console.log("ALI_CRON_SUCCESS", JSON.stringify(status));
+      } catch (error) {
+        const failure = {
+          ran_at: new Date().toISOString(),
+          scheduled_time: new Date(controller.scheduledTime).toISOString(),
+          success: false,
+          error: String(error?.message || error)
+        };
+        try {
+          if (env.ALI_MARKET_DATA) {
+            await env.ALI_MARKET_DATA.put("audit:worker:last_error", JSON.stringify(failure), {
+              expirationTtl: AUDIT_TTL
+            });
+          }
+        } catch (storageError) {
+          console.error("ALI_CRON_ERROR_STORAGE_FAILED", String(storageError?.message || storageError));
+        }
+        console.error("ALI_CRON_FAILED", JSON.stringify(failure));
+      }
+    })());
   }
 };
