@@ -1,0 +1,10 @@
+name = "ali-market-bridge-test"
+main = "cloudflare-worker-v1.2.js"
+compatibility_date = "2026-12-23"
+
+[[kv_namespaces]]
+binding = "ALI_MARKET_DATA"
+id = "50cdae3076d643cfa1191313b023ccd1"
+
+[triggers]
+crons = ["* * * * *"]
