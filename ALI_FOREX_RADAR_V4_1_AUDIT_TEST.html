@@ -372,6 +372,26 @@ function renderResult(r){
 const ZONE_AUDIT_KEY="aliForexZoneAuditV41",ZONE_AUDIT_STATE_KEY="aliForexZoneAuditStateV41";
 const ZONE_AUDIT_MAX=5000,ZONE_AUDIT_TRACK_MAX=600;
 function readZoneAudit(){try{const x=JSON.parse(localStorage.getItem(ZONE_AUDIT_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
+const ZONE_AUDIT_TIME_FIX_KEY="aliForexZoneAuditTimeFixV41";
+function migrateZoneAuditTimes(offsetSeconds){
+ const previous=Number(localStorage.getItem(ZONE_AUDIT_TIME_FIX_KEY)||0);
+ if(previous===offsetSeconds)return;
+ // Existing V4.1 audit rows were stored using broker-server epoch as if it were UTC.
+ // Shift their event/candle timestamps once; retain a marker for traceability.
+ const rows=readZoneAudit();
+ if(rows.length){
+  const shift=offsetSeconds-previous;
+  for(const row of rows){
+   const ms=Date.parse(row.time);
+   if(Number.isFinite(ms))row.time=new Date(ms-shift*1000).toISOString();
+   if(Number.isFinite(Number(row.candle_time)))row.candle_time=Number(row.candle_time)-shift;
+   row.time_offset_corrected_seconds=offsetSeconds;
+  }
+  try{localStorage.setItem(ZONE_AUDIT_KEY,JSON.stringify(rows))}catch(e){set("feedStatus","Could not migrate old audit timestamps; export existing CSV before continuing.")}
+ }
+ localStorage.setItem(ZONE_AUDIT_TIME_FIX_KEY,String(offsetSeconds));
+}
+
 function readZoneAuditState(){try{return JSON.parse(localStorage.getItem(ZONE_AUDIT_STATE_KEY)||"{}")||{}}catch(e){return {}}}
 function auditEvent(i,event,zone,c,r,extra={}){
  const p=instruments[i],rows=readZoneAudit(),ct=Number(c.time)||0;
@@ -508,13 +528,21 @@ async function mt5CandlesFor(instrument){
  const received=snap.received_at?Date.parse(snap.received_at):NaN;
  const age=Number.isFinite(received)?Math.max(0,Math.round((Date.now()-received)/1000)):null;
  if(age!==null&&age>360)throw Error(`MT5 snapshot for ${instrument.mt5} is stale (${age}s). Check terminal/EA.`);
+ // MT5 candle/quote timestamps use broker-server clock. Derive its UTC offset
+ // from quote_time versus the Worker UTC receipt timestamp; round to 15 min
+ // to remove network latency while supporting DST/server offset changes.
+ const quoteTime=Number(snap.quote_time);
+ const rawOffset=Number.isFinite(quoteTime)&&Number.isFinite(received)?quoteTime-received/1000:NaN;
+ if(!Number.isFinite(rawOffset)||Math.abs(rawOffset)>14*3600)throw Error("Cannot determine MT5 broker time offset; audit timestamps withheld.");
+ const serverOffsetSeconds=Math.round(rawOffset/900)*900;
+ migrateZoneAuditTimes(serverOffsetSeconds);
  const tfMap={M5:"5min",M15:"15min",H1:"1h",H4:"4h",D1:"1d"};
  const data={};
  for(const [key,target] of Object.entries(tfMap)){
   const rows=snap.timeframes[key];
   if(!Array.isArray(rows)||!rows.length)throw Error(`MT5 ${key} candles are empty for ${instrument.mt5}`);
   data[target]=rows.map(c=>({
-   time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),
+   time:Number(c.time)-serverOffsetSeconds,open:Number(c.open),high:Number(c.high),low:Number(c.low),
    close:Number(c.close),tick_volume:Number(c.tick_volume||0),spread:Number(c.spread||0)
   })).filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite))
     .sort((a,b)=>a.time-b.time);
