@@ -1,6 +1,6 @@
 name = "ali-market-bridge-test"
 main = "cloudflare-worker-v1.2.js"
-compatibility_date = "2026-12-23"
+compatibility_date = "2026-12-01"
 
 [[kv_namespaces]]
 binding = "ALI_MARKET_DATA"
