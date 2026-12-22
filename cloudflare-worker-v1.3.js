@@ -118,7 +118,16 @@ async function recordClosedM15(env, market) {
     expirationTtl: AUDIT_TTL
   });
 
-  return { recorded: true, symbol, candle_time: stamp };
+  return {
+    recorded: true,
+    symbol,
+    candle_time: stamp,
+    candle: {
+      open: Number(candle.open), high: Number(candle.high),
+      low: Number(candle.low), close: Number(candle.close),
+      tick_volume: Number(candle.tick_volume) || 0
+    }
+  };
 }
 
 
