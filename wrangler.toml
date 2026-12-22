@@ -1,5 +1,5 @@
 name = "ali-market-bridge-test"
-main = "cloudflare-worker-v1.2.js"
+main = "cloudflare-worker-v1.3.js"
 compatibility_date = "2026-12-01"
 
 [[kv_namespaces]]
