@@ -624,8 +624,8 @@ function recordZoneHistory(i,r){
  if(latest&&latest.signature===signature)return;
  const row={
   id:Date.now()+"-"+i,symbol:p.symbol,digits:p.digits,price:r.price,
-  support:r.supports?.[0]?{lo:r.supports[0].lo,hi:r.supports[0].hi,price:r.supports[0].price}:null,
-  resistance:r.resistances?.[0]?{lo:r.resistances[0].lo,hi:r.resistances[0].hi,price:r.resistances[0].price}:null,
+  support:r.supports?.[0]?{lo:r.supports[0].lo,hi:r.supports[0].hi,price:r.supports[0].price,grade:r.supports[0].qualityGrade,bos:r.supports[0].bosConfirmed,tf:(r.supports[0].tfs||[]).join("+")}:null,
+  resistance:r.resistances?.[0]?{lo:r.resistances[0].lo,hi:r.resistances[0].hi,price:r.resistances[0].price,grade:r.resistances[0].qualityGrade,bos:r.resistances[0].bosConfirmed,tf:(r.resistances[0].tfs||[]).join("+")}:null,
   status:r.radarState,signature,time:new Date().toISOString()
  };
  history.unshift(row);
@@ -645,14 +645,14 @@ function renderZoneHistory(){
 function exportZoneHistory(){
  const rows=readZoneHistory();
  if(!rows.length){set("historyCount","No history data to export.");return;}
- const cols=["time","symbol","price","support_lo","support_hi","support_price","resistance_lo","resistance_hi","resistance_price","status","signature"];
+ const cols=["time","symbol","price","demand_lo","demand_hi","demand_price","demand_grade","demand_bos","demand_tf","supply_lo","supply_hi","supply_price","supply_grade","supply_bos","supply_tf","status","signature"];
  const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
  const csv=[cols.join(","),...rows.map(x=>cols.map(k=>{
-  const v=k==="support_lo"?x.support?.lo:k==="support_hi"?x.support?.hi:k==="support_price"?x.support?.price:k==="resistance_lo"?x.resistance?.lo:k==="resistance_hi"?x.resistance?.hi:k==="resistance_price"?x.resistance?.price:x[k];
+  const v=k.startsWith("demand_")?x.support?.[({demand_lo:"lo",demand_hi:"hi",demand_price:"price",demand_grade:"grade",demand_bos:"bos",demand_tf:"tf"})[k]]:k.startsWith("supply_")?x.resistance?.[({supply_lo:"lo",supply_hi:"hi",supply_price:"price",supply_grade:"grade",supply_bos:"bos",supply_tf:"tf"})[k]]:x[k];
   return esc(v);
  }).join(","))].join("\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="ALI_FOREX_RADAR_ZONE_HISTORY.csv";a.click();URL.revokeObjectURL(url);
+ a.href=url;a.download="ALI_FOREX_RADAR_V4_3_SUPPLY_DEMAND_HISTORY.csv";a.click();URL.revokeObjectURL(url);
 }
 function clearZoneHistory(){
  if(!confirm("Clear all saved zone history from this browser?"))return;
