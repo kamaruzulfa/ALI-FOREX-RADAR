@@ -375,27 +375,29 @@ function buildSupplyDemandZones(candles,side,tf,atrv,instrument,context){
  }
  return unique.slice(0,10);
 }
-function refineZoneWithM15(z,m15,instrument){
+function refineZoneWithLowerTF(z,lowerTfSets,instrument){
+ const parentTf={H1:"M15",H4:"H1",D1:"H4"}[z.tf]||"";
  const tfSeconds={H1:3600,H4:14400,D1:86400}[z.tf]||0;
+ const childSeconds={M15:900,H1:3600,H4:14400}[parentTf]||0;
+ const childSeries=lowerTfSets[parentTf]||[];
  const start=candleTimeToUnix(z.baseTime);
  const pip=instrument.pipSize||.00001,minWidth=pip*3,oldWidth=z.hi-z.lo;
  if(!(oldWidth>minWidth))return z;
- // Prefer the last opposing M15 candle inside the parent HTF base candle.
+ // Use the last opposing candle from the immediately lower timeframe.
  let chosen=null,chosenTf="";
- if(tfSeconds&&Number.isFinite(start)&&Array.isArray(m15)&&m15.length>=3){
-  const children=m15.slice(0,-1).filter(c=>{
+ if(tfSeconds&&childSeconds&&Number.isFinite(start)&&Array.isArray(childSeries)&&childSeries.length>=3){
+  const children=childSeries.slice(0,-1).filter(c=>{
    const t=candleTimeToUnix(c.time);
    return Number.isFinite(t)&&t>=start&&t<start+tfSeconds&&(z.side==="BUY"?c.close<c.open:c.close>c.open);
-  }).sort((a,b)=>candleTimeToUnix(a.time)-candleTimeToUnix(b.time));
+  }).sort((x,y)=>candleTimeToUnix(x.time)-candleTimeToUnix(y.time));
   if(children.length){
    const child=children[children.length-1];
    const lo=Math.max(z.lo,z.side==="BUY"?child.low:child.open);
    const hi=Math.min(z.hi,z.side==="BUY"?child.open:child.high);
-   if(hi>lo&&hi-lo>=minWidth&&hi-lo<oldWidth*.92){chosen={lo,hi,time:candleTimeToUnix(child.time)};chosenTf="M15";}
+   if(hi>lo&&hi-lo>=minWidth&&hi-lo<oldWidth*.92){chosen={lo,hi,time:candleTimeToUnix(child.time)};chosenTf=parentTf;}
   }
  }
- // Fallback: use the HTF base candle body as an inner entry zone, while retaining
- // the complete wick range as the parent invalidation/audit zone.
+ // Fallback: use the HTF base candle body as an inner zone, retaining the full wick range.
  if(!chosen&&Number.isFinite(z.baseOpen)&&Number.isFinite(z.baseClose)){
   const lo=Math.max(z.lo,Math.min(z.baseOpen,z.baseClose));
   const hi=Math.min(z.hi,Math.max(z.baseOpen,z.baseClose));
@@ -406,7 +408,7 @@ function refineZoneWithM15(z,m15,instrument){
   proximal:z.side==="BUY"?chosen.hi:chosen.lo,distal:z.side==="BUY"?chosen.lo:chosen.hi,
   refined:true,refineTf:chosenTf,refineTime:chosen.time,
   refineWidthReductionPct:Math.round((1-(chosen.hi-chosen.lo)/oldWidth)*100),
-  refinementMethod:chosenTf==="M15"?"LAST_OPPOSING_M15_CANDLE_INSIDE_HTF_BASE":"HTF_BASE_BODY"};
+  refinementMethod:chosenTf.endsWith("BODY")?"HTF_BASE_BODY":"LOWER_TF_OPPOSING_CANDLE"};
 }
 function scoreSupplyDemandZone(z,context){
  let score=z.bosConfirmed?38:8;
@@ -431,7 +433,8 @@ function mergeSupplyDemandZones(candidates,side,price,atrv){
  const merged=[];
  const mergeInto=(target,z)=>{
   const lo=Math.max(target.lo,z.lo),hi=Math.min(target.hi,z.hi);
-  if(!(hi>lo))return false;
+  const minAllowed=Math.max((target.pipSize||z.pipSize||.00001)*3,Math.min(target.hi-target.lo,z.hi-z.lo)*.05);
+  if(!(hi-lo>=minAllowed))return false;
   const winner=z.qualityScore>target.qualityScore?z:target;
   const tfs=[...new Set([...(target.tfs||[target.tf]),...(z.tfs||[z.tf])])];
   const ids=[...new Set([...(target.zoneIds||[target.id]),...(z.zoneIds||[z.id])])];
@@ -443,8 +446,7 @@ function mergeSupplyDemandZones(candidates,side,price,atrv){
  };
  for(const z of source){
   const found=merged.find(m=>!m.tfs.includes(z.tf)&&m.lo<=z.hi&&z.lo<=m.hi);
-  if(!found){merged.push({...z,tfs:[z.tf],zoneIds:[z.id]});continue;}
-  mergeInto(found,z);
+  if(!found||!mergeInto(found,z)){merged.push({...z,tfs:[z.tf],zoneIds:[z.id]});continue;}
  }
  // Consolidate overlapping clusters (including same TF clusters) by their common
  // price intersection. Keep the outer parent envelope in metadata for audit.
@@ -454,7 +456,7 @@ function mergeSupplyDemandZones(candidates,side,price,atrv){
    for(let j=i+1;j<merged.length;j++){
     const x=merged[i],y=merged[j],lo=Math.max(x.lo,y.lo),hi=Math.min(x.hi,y.hi);
     const overlap=hi-lo,minWidth=Math.min(x.hi-x.lo,y.hi-y.lo);
-    const minOverlap=Math.max((x.pipSize||.00001)*2,minWidth*.05);
+    const minOverlap=Math.max((x.pipSize||y.pipSize||.00001)*3,minWidth*.05);
     if(overlap<minOverlap)continue;
     mergeInto(x,y);merged.splice(j,1);changed=true;break outer;
    }
@@ -493,8 +495,9 @@ function calc(p,sets,livePrice=null){
   ...buildSupplyDemandZones(d1,"BUY","D1",atr(d1)||a,p,{...context,atr:atr(d1)||a,tfSeconds:86400}),
   ...buildSupplyDemandZones(d1,"SELL","D1",atr(d1)||a,p,{...context,atr:atr(d1)||a,tfSeconds:86400})
  ];
+ const lowerTfSets={M15:m15,H1:h1,H4:h4};
  const refinedCandidates=rawCandidates.map(z=>{
-  const refined=refineZoneWithM15({...z,pipSize:p.pipSize},m15,p);
+  const refined=refineZoneWithLowerTF({...z,pipSize:p.pipSize},lowerTfSets,p);
   const zoneAtr=z.tf==="H1"?(atr(h1)||a):z.tf==="H4"?(atr(h4)||a):(atr(d1)||a);
   const zoneContext={...context,atr:zoneAtr,tfSeconds:z.tf==="H1"?3600:z.tf==="H4"?14400:86400};
   refined.qualityScore=scoreSupplyDemandZone(refined,zoneContext);
