@@ -510,7 +510,20 @@ function resolveRadarState(state){
  if(state.hasParentWatch)return "PARENT ACTIVE · WAIT FOR REFINED ENTRY";
  return "WAIT FOR SUPPLY / DEMAND ZONE";
 }
-function buildTrailReferences(zones,price){
+function trailBreakRetest(candles,z,side){
+ const closed=(candles||[]).slice(0,-1);
+ if(closed.length<3)return "WAIT FOR CLOSED CANDLES";
+ const broke=side==="BUY"
+  ?closed.findIndex(c=>c.close>z.parentHi)
+  :closed.findIndex(c=>c.close<z.parentLo);
+ if(broke<0)return "WAIT BREAKOUT";
+ const after=closed.slice(broke+1);
+ const retest=side==="BUY"
+  ?after.some(c=>c.low<=z.parentHi&&c.close>z.parentHi)
+  :after.some(c=>c.high>=z.parentLo&&c.close<z.parentLo);
+ return retest?"TRAIL SL READY":"WAIT RETEST";
+}
+function buildTrailReferences(zones,price,h1,h4){
  const rows=[];
  const distance=(lo,hi)=>price<lo?lo-price:price>hi?price-hi:0;
  for(const tf of ["H1","H4"]){
@@ -523,7 +536,11 @@ function buildTrailReferences(zones,price){
     })
     .filter(z=>Number.isFinite(z.parentLo)&&Number.isFinite(z.parentHi)&&z.parentHi>z.parentLo);
    candidates.sort((a,b)=>a.trailDistance-b.trailDistance||b.qualityScore-a.qualityScore);
-   if(candidates.length)rows.push(candidates[0]);
+   if(candidates.length){
+    const z=candidates[0],candles=tf==="H1"?h1:h4;
+    const trailSide=side==="SELL"?"BUY":"SELL";
+    rows.push({...z,trailSide,trailStage:trailBreakRetest(candles,z,trailSide)});
+   }
   }
  }
  return rows;
@@ -533,7 +550,9 @@ function formatTrailReference(z,d){
  const trigger=z.side==="SELL"
   ?`BUY trail: ${z.tf} close above ${hi}; after a successful retest, consider SL below ${lo}.`
   :`SELL trail: ${z.tf} close below ${lo}; after a successful retest, consider SL above ${hi}.`;
- return `<div class="zone neutral"><span><b>${z.tf} ${z.side==="BUY"?"DEMAND":"SUPPLY"} · GRADE ${grade} · ${z.qualityScore}/100</b><small style="display:block;opacity:.82;margin-top:4px">${trigger}</small></span><b>${lo} – ${hi}</b></div>`;
+ const stage=z.trailStage||"WAIT BREAKOUT";
+ const color=stage==="TRAIL SL READY"?"#16a36a":stage==="WAIT RETEST"?"#d39b35":"#8293a8";
+ return `<div class="zone neutral"><span><b>${z.tf} ${z.side==="BUY"?"DEMAND":"SUPPLY"} · GRADE ${grade} · ${z.qualityScore}/100</b><small style="display:block;opacity:.9;margin-top:4px">${trigger}</small><small style="display:inline-block;margin-top:7px;color:${color};font-weight:800">${stage}</small></span><b>${lo} – ${hi}</b></div>`;
 }
 function calc(p,sets,livePrice=null){
  const h4=sets["4h"],h1=sets["1h"],m15=sets["15min"],m5=sets["5min"];
@@ -614,7 +633,7 @@ function calc(p,sets,livePrice=null){
  const score=setupScore;
  const buyPlan=makePlan(bz,supplyZones,a,"BUY",p),sellPlan=makePlan(sz,demandZones,a,"SELL",p);
  const levels=[...demandZones.map(z=>({price:z.price,tf:z.tfs.join("/"),kind:"DEMAND"})),...supplyZones.map(z=>({price:z.price,tf:z.tfs.join("/"),kind:"SUPPLY"}))];
- const trailReferences=buildTrailReferences(refinedCandidates,price);
+ const trailReferences=buildTrailReferences(refinedCandidates,price,h1,h4);
  const state=price<=(bz?.hi??-Infinity)?"DEMAND AREA":price>=(sz?.lo??Infinity)?"SUPPLY AREA":"BETWEEN ZONES";
  return {price,trend1,trend4,trendD,structureH1,structureH4,structureD1,candleState,auditZones,bz,sz,support,resistance,zoneQualityScore,setupScore,
   supports:demandZones,resistances:supplyZones,parentWatchDemand,parentWatchSupply,trailReferences,rawSupports:allDemand,rawResistances:allSupply,
