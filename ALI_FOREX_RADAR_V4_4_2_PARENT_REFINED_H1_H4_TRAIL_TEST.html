@@ -53,7 +53,7 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 <aside class="card">
 <h2>TRADE RADAR · <span id="radarpair">XAU/USD</span></h2>
 <div class="zone buy"><span>BUY ZONE</span><b id="buyzone">Waiting for candles</b></div><div class="small" id="buyRiskLabel">Trend risk will appear after scan.</div>
-<div class="zone sell"><span>SELL ZONE</span><b id="sellzone">Waiting for candles</b></div>
+<div class="zone sell"><span>SELL ZONE</span><b id="sellzone">Waiting for candles</b></div><div class="small" id="sellRiskLabel">Trend risk will appear after scan.</div>
 <div class="zone neutral"><span>RADAR STATUS</span><b id="signal">DATA REQUIRED</b></div>
 <h2 style="margin-top:18px">SUPPLY & DEMAND · H1 / H4 / DAILY</h2>
 <div class="small">Demand is the last bearish candle before a bullish departure; Supply is the last bullish candle before a bearish departure. A zone is trade-eligible only after a confirmed BOS close.</div>
@@ -648,6 +648,8 @@ function renderResult(r){
  set("buyzone",fmtZone(r.bz,d));set("sellzone",fmtZone(r.sz,d));
  const bearishH1=r.structureH1.label==="BEARISH",bearishH4=r.structureH4.label==="BEARISH";
  set("buyRiskLabel",bearishH1&&bearishH4?"COUNTER-TREND · HIGH RISK — H1 & H4 structure bearish":bearishH1||bearishH4?"MIXED TREND — one higher timeframe bearish":"Trend structure does not show H1/H4 bearish alignment.");
+ const bullishH1=r.structureH1.label==="BULLISH",bullishH4=r.structureH4.label==="BULLISH";
+ set("sellRiskLabel",bullishH1&&bullishH4?"COUNTER-TREND · HIGH RISK — H1 & H4 structure bullish":bullishH1||bullishH4?"MIXED TREND — one higher timeframe bullish":"Trend structure does not show H1/H4 bullish alignment.");
  const renderLevels=(items,kind)=>items.length?items.map((z,i)=>{
   const parents=(z.parentZones||[]).map(p=>p.tf+" parent "+fmt(p.lo,d)+"–"+fmt(p.hi,d)).join(" · ");
   const refinement=z.refined?z.refineTf+" refined −"+z.refineWidthReductionPct+"% · ":"";
@@ -681,7 +683,7 @@ function renderResult(r){
  set("sellEntry",s?fmt(s.entry,d):"—");set("sellSL",s?fmt(s.sl,d):"—");
  set("sellTP",s?[s.tp1,s.tp2,s.tp3].filter(v=>v!==null&&v!==undefined).map(v=>fmt(v,d)).join(" / ")||"No opposing support found":"—");
  const riskLabel=plan=>plan?`${plan.riskPips.toFixed(1)} pips${p.symbol==="XAU/USD"&&Number.isFinite(plan.bufferPips)?` (${plan.bufferPips.toFixed(1)} beyond zone)`:""}`:"—";
- set("planStatus",`${b?.tooWide?"BUY SL TOO WIDE · WAIT":""}${b?.tooWide&&s?.tooWide?" / ":""}${s?.tooWide?"SELL SL TOO WIDE · WAIT":""}${(b?.tooWide||s?.tooWide)?" · ":""}SL BUY ${riskLabel(b)} / SELL ${riskLabel(s)} · TP: ${b?.tpSource||"—"} / ${s?.tpSource||"—"} · RR BUY ${b?.rr||"—"} · SELL ${s?.rr||"—"} · M15 primary / M5 support`);
+ set("planStatus",`${b?.tooWide?"BUY SL TOO WIDE · WAIT":""}${b?.tooWide&&s?.tooWide?" / ":""}${s?.tooWide?"SELL SL TOO WIDE · WAIT":""}${(b?.tooWide||s?.tooWide)?" · ":""}SL BUY ${riskLabel(b)} / SELL ${riskLabel(s)} · TP: ${b?.tpSource||"—"} / ${s?.tpSource||"—"} · THEORETICAL RR (DISTANCE ONLY) BUY ${b?.rr||"—"} · SELL ${s?.rr||"—"} · M15 primary / M5 support`);
 }
 
 
