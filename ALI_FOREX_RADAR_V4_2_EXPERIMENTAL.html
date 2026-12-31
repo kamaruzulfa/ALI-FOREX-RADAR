@@ -40,14 +40,12 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 </section>
 <div class="layout">
 <section class="card">
-<h2>NEARBY M15 RESISTANCE · MICRO ZONES</h2><div class="toolbar" id="pairs"></div>
-<div class="small">Up to five nearest M15 resistance zones above current price. Separate from H1/H4/Daily zones; original zone marking is unchanged.</div>
-<div id="nearbyM15List"><div class="zone neutral">Waiting for candle data</div></div>
+<div class="toolbar" id="pairs"></div>
 <h2 style="margin-top:18px">MARKET STRUCTURE & TREND</h2>
 <table><tr><th>TF</th><th>Structure</th><th>EMA</th></tr><tr><td>H4</td><td id="structureH4">—</td><td id="emaH4">—</td></tr><tr><td>H1</td><td id="structureH1">—</td><td id="emaH1">—</td></tr><tr><td>Daily</td><td id="structureD1">—</td><td id="emaD1">—</td></tr></table>
 <div class="zone neutral"><span>CANDLE PRESSURE</span><b id="candlePressure">Waiting for candles</b></div>
 <div class="small" id="trendExplanation">Structure is primary; EMA is supporting context. Forming candles are provisional until close.</div>
-<div class="foot">M15 micro-resistance is additional context only. Original H1/H4/Daily zone marking remains unchanged.</div></section>
+<div class="foot">M15 is used for closed-candle confirmation and background zone auditing only. M15 micro-resistance display has been removed.</div></section>
 <aside class="card">
 <h2>TRADE RADAR · <span id="radarpair">XAU/USD</span></h2>
 <div class="zone buy"><span>BUY ZONE</span><b id="buyzone">Waiting for candles</b></div><div class="small" id="buyRiskLabel">Trend risk will appear after scan.</div>
@@ -57,8 +55,9 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 <div class="small">Each swing level is displayed as a price zone. H1 is usually nearer; H4 and Daily help identify the next area if H1 breaks.</div>
 <div class="k" style="margin-top:10px">SUPPORT ZONES · below current price</div><div id="supportList"><div class="zone buy"><span>Waiting for candle data</span></div></div>
 <div class="k" style="margin-top:12px">RESISTANCE ZONES · above current price</div><div id="resistanceList"><div class="zone sell"><span>Waiting for candle data</span></div></div>
-<div class="small" id="zoneState">Levels are calculated from H1, H4 and Daily swings.</div>
-<div class="small">Entry prices are references, not mandatory touch prices. Wait for price to enter the zone and an M15 rejection/engulf confirmation. M5 is supporting context. If price has moved away after confirmation, wait for a pullback; do not chase.</div>
+<div class="small" id="zoneState">A/B zones are trade-radar candidates. Lower-grade candidates remain available for audit review.</div>
+<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:750">FILTERED CANDIDATES · AUDIT ONLY (NOT TRADE ZONES)</summary><div class="small" style="margin:8px 0">These H1/H4/Daily candidates did not pass the experimental A/B filter. They remain visible here for review and are still included in the audit; do not treat them as trade entries.</div><div id="rejectedCandidates"><div class="zone neutral">Waiting for scan</div></div></details>
+<div class="small">Entry prices are references, not mandatory touch prices. Wait for price to enter an A/B zone and an M15 rejection/engulf confirmation. M5 is supporting context. If price has moved away after confirmation, wait for a pullback; do not chase.</div>
 <h2 style="margin-top:18px">MULTI-TIMEFRAME CONFIRMATION</h2>
 <table><tr><th>TF</th><th>Analysis</th><th>Status</th></tr>
 <tr><td>H4</td><td id="h4">—</td><td><span class="status">WAIT</span></td></tr>
@@ -302,7 +301,6 @@ function calc(p,sets,livePrice=null){
  const four=nearestLevels(h4,price,atr(h4)||a,"H4",p.pipSize,isGold);
  const one=nearestLevels(h1,price,a,"H1",p.pipSize,isGold);
  const m15Levels=nearestLevels(m15,price,atr(m15)||a,"M15",p.pipSize,false);
- const nearbyM15Resistance=m15Levels.resistances.filter(z=>z.lo>price).sort((x,y)=>x.lo-y.lo).slice(0,5);
  const auditZones=[...one.supports.map(z=>({...z,side:"BUY"})),...one.resistances.map(z=>({...z,side:"SELL"})),...four.supports.map(z=>({...z,side:"BUY"})),...four.resistances.map(z=>({...z,side:"SELL"})),...daily.supports.map(z=>({...z,side:"BUY"})),...daily.resistances.map(z=>({...z,side:"SELL"})),...m15Levels.supports.map(z=>({...z,side:"BUY"})),...m15Levels.resistances.map(z=>({...z,side:"SELL"}))].map(z=>({...z,id:[z.side,z.tf,Number(z.price).toFixed(p.digits)].join("|")}));
  // Merge overlapping/near-identical levels across timeframes.
  const mergeLevels=(items,kind)=>{
@@ -349,7 +347,7 @@ function calc(p,sets,livePrice=null){
   ...visibleResistances.map(z=>({price:z.price,tf:z.tfs.join("/"),kind:"RESISTANCE"}))
  ];
  const state=price<=(bz?.hi??-Infinity)?"SUPPORT AREA":price>=(sz?.lo??Infinity)?"RESISTANCE AREA":"BETWEEN LEVELS";
- return {price,trend1,trend4,trendD,structureH1,structureH4,structureD1,candleState,nearbyM15Resistance,auditZones,bz,sz,support,resistance,supports:visibleSupports,resistances:visibleResistances,rawSupports:supports,rawResistances:resistances,inBuy,inSell,m15buy,m5buy,m15sell,m5sell,direction,radarState,missedBuy,missedSell,score,atr:a,rsi:rsi(close1),buyPlan,sellPlan,levels,zoneState:state,chartData:{"5":m5,"15":m15,"60":h1,"240":h4,"D":d1}};
+ return {price,trend1,trend4,trendD,structureH1,structureH4,structureD1,candleState,auditZones,bz,sz,support,resistance,supports:visibleSupports,resistances:visibleResistances,rawSupports:scoredSupports,rawResistances:scoredResistances,filteredSupports:scoredSupports.filter(z=>z.qualityGrade==="C"),filteredResistances:scoredResistances.filter(z=>z.qualityGrade==="C"),inBuy,inSell,m15buy,m5buy,m15sell,m5sell,direction,radarState,missedBuy,missedSell,score,atr:a,rsi:rsi(close1),buyPlan,sellPlan,levels,zoneState:state,chartData:{"5":m5,"15":m15,"60":h1,"240":h4,"D":d1}};
 }
 function renderResult(r){
  const p=instruments[selected];set("pairname",p.symbol);set("pairdesc",p.desc);set("radarpair",p.symbol);
@@ -359,8 +357,6 @@ function renderResult(r){
  set("trend",r.trend1+" / "+r.trend4);set("score",r.score+" / 100");
  set("structureH1",r.structureH1.label);set("structureH4",r.structureH4.label);set("structureD1",r.structureD1.label);
  set("emaH1",r.trend1);set("emaH4",r.trend4);set("emaD1",r.trendD);
- const micro=r.nearbyM15Resistance||[];
- $("nearbyM15List").innerHTML=micro.length?micro.map((z,i)=>'<div class="zone sell"><span>'+(i+1)+'. M15 · MICRO RESISTANCE<small style="display:block;opacity:.72;margin-top:4px">Swing '+fmt(z.price,d)+'</small></span><b>'+fmtZone(z,d)+'</b></div>').join(""):'<div class="zone neutral">No nearby M15 resistance detected</div>';
  set("candlePressure","H1 CLOSED: "+r.candleState.h1+" · M15 FORMING: "+r.candleState.m15);
  set("trendExplanation","Structure H1/H4/D1: "+r.structureH1.label+" / "+r.structureH4.label+" / "+r.structureD1.label+". EMA H1/H4/D1: "+r.trend1+" / "+r.trend4+" / "+r.trendD+". Forming M15 candle is provisional.");
 
@@ -368,9 +364,11 @@ function renderResult(r){
  set("buyzone",fmtZone(r.bz,d));set("sellzone",fmtZone(r.sz,d));
  const bearishH1=r.structureH1.label==="BEARISH",bearishH4=r.structureH4.label==="BEARISH";
  set("buyRiskLabel",bearishH1&&bearishH4?"COUNTER-TREND · HIGH RISK — H1 & H4 structure bearish":bearishH1||bearishH4?"MIXED TREND — one higher timeframe bearish":"Trend structure does not show H1/H4 bearish alignment.");
- const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")} ${z.estimated?"· EST. SWING":"· SWING"}<small style="display:block;opacity:.72;margin-top:4px">Swing reference: ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No zone found</span></div>`;
+ const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. GRADE ${z.qualityGrade} · ${z.qualityScore}/100 · ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")} ${z.estimated?"· EST. SWING":"· SWING"}<small style="display:block;opacity:.72;margin-top:4px">Swing reference: ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No A/B zone passed the filter</span></div>`;
  $("supportList").innerHTML=renderLevels(r.supports,"SUPPORT");
  $("resistanceList").innerHTML=renderLevels(r.resistances,"RESISTANCE");
+ const filtered=[...(r.filteredSupports||[]).map(z=>({...z,side:"BUY"})),...(r.filteredResistances||[]).map(z=>({...z,side:"SELL"}))].sort((a,b)=>b.qualityScore-a.qualityScore);
+ $("rejectedCandidates").innerHTML=filtered.length?filtered.slice(0,12).map((z,i)=>`<div class="zone neutral"><span>${z.side} · GRADE C · ${z.qualityScore}/100 · ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")} · AUDIT ONLY<small style="display:block;opacity:.72;margin-top:4px">Swing reference: ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral">No filtered H1/H4/Daily candidates in this scan.</div>`;
  set("zoneState",`${r.zoneState} · nearest: ${r.support?r.support.tf+" support":"—"} / ${r.resistance?r.resistance.tf+" resistance":"—"}`);
  const blocked=$("newsRisk").checked;
  set("signal",blocked?"NEWS RISK · WAIT":r.radarState);
