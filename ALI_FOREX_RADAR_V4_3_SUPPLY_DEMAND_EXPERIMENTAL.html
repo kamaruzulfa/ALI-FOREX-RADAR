@@ -478,12 +478,12 @@ function renderResult(r){
  set("buyzone",fmtZone(r.bz,d));set("sellzone",fmtZone(r.sz,d));
  const bearishH1=r.structureH1.label==="BEARISH",bearishH4=r.structureH4.label==="BEARISH";
  set("buyRiskLabel",bearishH1&&bearishH4?"COUNTER-TREND · HIGH RISK — H1 & H4 structure bearish":bearishH1||bearishH4?"MIXED TREND — one higher timeframe bearish":"Trend structure does not show H1/H4 bearish alignment.");
- const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. GRADE ${z.qualityGrade} · ${z.qualityScore}/100 · ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")} ${z.estimated?"· EST. SWING":"· SWING"}<small style="display:block;opacity:.72;margin-top:4px">Swing reference: ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No A/B zone passed the filter</span></div>`;
+ const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. GRADE ${z.qualityGrade} · ${z.qualityScore}/100 · BOS CONFIRMED · ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")}<small style="display:block;opacity:.78;margin-top:4px">${z.departureAtr} ATR displacement · ${z.fresh?"FRESH":"RETEST "+z.retestCount+"x"} · Base ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No active BOS-confirmed zone passed the strength filter</span></div>`;
  $("supportList").innerHTML=renderLevels(r.supports,"SUPPORT");
  $("resistanceList").innerHTML=renderLevels(r.resistances,"RESISTANCE");
- const filtered=[...(r.filteredSupports||[]).map(z=>({...z,side:"BUY"})),...(r.filteredResistances||[]).map(z=>({...z,side:"SELL"}))].sort((a,b)=>b.qualityScore-a.qualityScore);
- $("rejectedCandidates").innerHTML=filtered.length?filtered.slice(0,12).map((z,i)=>`<div class="zone neutral"><span>${z.side} · GRADE C · ${z.qualityScore}/100 · ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")} · AUDIT ONLY<small style="display:block;opacity:.72;margin-top:4px">Swing reference: ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral">No filtered H1/H4/Daily candidates in this scan.</div>`;
- set("zoneState",`${r.zoneState} · nearest: ${r.support?r.support.tf+" support":"—"} / ${r.resistance?r.resistance.tf+" resistance":"—"}`);
+ const filtered=[...(r.filteredSupports||[]),...(r.filteredResistances||[])].sort((a,b)=>b.qualityScore-a.qualityScore);
+ $("rejectedCandidates").innerHTML=filtered.length?filtered.slice(0,12).map((z,i)=>`<div class="zone neutral"><span>${z.zoneType} · ${z.tf} · ${z.bosConfirmed?"BOS CONFIRMED":"NO BOS"} · GRADE ${z.qualityGrade} · ${z.qualityScore}/100 · ${z.fresh?"FRESH":z.retestCount+" RETEST"}<small style="display:block;opacity:.72;margin-top:4px">${z.qualityReason} · Base ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral">No filtered H1/H4/Daily candidates in this scan.</div>`;
+ set("zoneState",`${r.zoneState} · nearest: ${r.support?r.support.tfs.join("+")+" demand":"—"} / ${r.resistance?r.resistance.tfs.join("+")+" supply":"—"}`);
  const blocked=$("newsRisk").checked;
  set("signal",blocked?"NEWS RISK · WAIT":r.radarState);
  set("h4",r.trend4);set("h1",r.trend1);
