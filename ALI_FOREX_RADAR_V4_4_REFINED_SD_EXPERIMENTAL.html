@@ -508,7 +508,7 @@ function calc(p,sets,livePrice=null){
  const radarState=direction==="BUY"?"BUY CONFIRMED":direction==="SELL"?"SELL CONFIRMED":inBuy?"IN DEMAND ZONE · WAIT M15":inSell?"IN SUPPLY ZONE · WAIT M15":approachingBuy&&(!approachingSell||(price-bz.hi)<(sz.lo-price))?"APPROACHING DEMAND":approachingSell?"APPROACHING SUPPLY":"WAIT FOR SUPPLY / DEMAND ZONE";
  const zoneQualityScore=Math.max(0,...demandZones.map(z=>z.qualityScore),...supplyZones.map(z=>z.qualityScore));
  const bestSetupZone=([...(demandZones.map(z=>({...z,_side:"BUY"}))),...(supplyZones.map(z=>({...z,_side:"SELL"})))]).sort((x,y)=>Math.abs(x.price-price)-Math.abs(y.price-price))[0]||null;
- const bestDistance=bestSetupZone?Math.max(0,bestSetupZone._side==="BUY"?price-bestSetupZone.hi:bestSetupZone.lo-price):Infinity;
+ const bestDistance=bestSetupZone?(price<bestSetupZone.lo?bestSetupZone.lo-price:price>bestSetupZone.hi?price-bestSetupZone.hi:0):Infinity;
  const setupAlignment=bestSetupZone?((bestSetupZone._side==="BUY"?structureH1.label==="BULLISH"&&structureH4.label!=="BEARISH":structureH1.label==="BEARISH"&&structureH4.label!=="BULLISH")?25:((bestSetupZone._side==="BUY"?structureH1.label==="BEARISH":structureH1.label==="BULLISH")?0:12)):0;
  const proximityScore=!bestSetupZone?0:(bestDistance===0?30:bestDistance<=a*.5?20:bestDistance<=a?10:0);
  const m15Setup=(bestSetupZone?bestSetupZone._side==="BUY"?m15buy:m15sell:false)?25:0;
