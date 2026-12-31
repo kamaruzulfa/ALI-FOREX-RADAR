@@ -511,14 +511,23 @@ function resolveRadarState(state){
  return "WAIT FOR SUPPLY / DEMAND ZONE";
 }
 function trailBreakRetest(candles,z,side){
- const closed=(candles||[]).slice(0,-1);
+ const all=Array.isArray(candles)?candles:[];
+ const closed=all.slice(0,-1);
  if(closed.length<3)return "WAIT FOR CLOSED CANDLES";
+ // Ignore historical candles from before this zone became active.
+ // Otherwise an old close beyond the price level can falsely trigger WAIT RETEST.
+ const activeFrom=Number(z.activeFromTime);
+ if(!Number.isFinite(activeFrom))return "WAIT BREAKOUT";
+ const eligible=closed.filter(c=>{
+  const t=candleTimeToUnix(c.time);
+  return Number.isFinite(t)&&t>=activeFrom;
+ });
  let broke=-1;
- for(let i=closed.length-1;i>=0;i--){
-  if(side==="BUY"?closed[i].close>z.parentHi:closed[i].close<z.parentLo){broke=i;break;}
+ for(let i=eligible.length-1;i>=0;i--){
+  if(side==="BUY"?eligible[i].close>z.parentHi:eligible[i].close<z.parentLo){broke=i;break;}
  }
  if(broke<0)return "WAIT BREAKOUT";
- const after=closed.slice(broke+1);
+ const after=eligible.slice(broke+1);
  const retest=side==="BUY"
   ?after.some(c=>c.low<=z.parentHi&&c.close>z.parentHi)
   :after.some(c=>c.high>=z.parentLo&&c.close<z.parentLo);
