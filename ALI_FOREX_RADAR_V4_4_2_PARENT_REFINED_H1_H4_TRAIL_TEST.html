@@ -513,9 +513,10 @@ function resolveRadarState(state){
 function trailBreakRetest(candles,z,side){
  const closed=(candles||[]).slice(0,-1);
  if(closed.length<3)return "WAIT FOR CLOSED CANDLES";
- const broke=side==="BUY"
-  ?closed.findIndex(c=>c.close>z.parentHi)
-  :closed.findIndex(c=>c.close<z.parentLo);
+ let broke=-1;
+ for(let i=closed.length-1;i>=0;i--){
+  if(side==="BUY"?closed[i].close>z.parentHi:closed[i].close<z.parentLo){broke=i;break;}
+ }
  if(broke<0)return "WAIT BREAKOUT";
  const after=closed.slice(broke+1);
  const retest=side==="BUY"
