@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08111f">
-<title>ALI FOREX RADAR V4 TEST | Smart Forex Scanner</title>
+<title>ALI FOREX RADAR V4.3 S&D EXPERIMENTAL | ALI Forex Radar</title>
 <style>
 :root{--bg:#08111f;--panel:#101d2d;--panel2:#142438;--line:#26394e;--muted:#91a4b9;--text:#e8f0f8;--teal:#27d3b2;--green:#25c98a;--red:#ff667a;--gold:#f2c66d}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 18% 0,#142d48 0,transparent 35%),var(--bg);color:var(--text);font:14px Inter,system-ui,Arial}
@@ -29,7 +29,7 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 </style>
 </head>
 <body>
-<header><div><div class="brand">ALI <span>FOREX RADAR</span></div><div class="sub">SMART FOREX TRADING SCANNER · TA + FA</div></div><div class="pill live">● RADAR READY</div></header>
+<header><div><div class="brand">ALI <span>FOREX RADAR</span></div><div class="sub">SUPPLY & DEMAND · BOS-BASED ZONE SCANNER</div></div><div class="pill live">● RADAR READY</div></header>
 <main class="wrap">
 <div class="topline"><div><div class="k">Market overview</div><div style="font-size:19px;font-weight:750;margin-top:5px">Forex & Gold Scanner</div></div><div class="actions"><span class="pill" id="clock">--:-- MYT</span><button onclick="document.getElementById('settings').scrollIntoView({behavior:'smooth'})">⚙ Data settings</button></div></div>
 <section class="grid">
@@ -45,19 +45,19 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 <table><tr><th>TF</th><th>Structure</th><th>EMA</th></tr><tr><td>H4</td><td id="structureH4">—</td><td id="emaH4">—</td></tr><tr><td>H1</td><td id="structureH1">—</td><td id="emaH1">—</td></tr><tr><td>Daily</td><td id="structureD1">—</td><td id="emaD1">—</td></tr></table>
 <div class="zone neutral"><span>CANDLE PRESSURE</span><b id="candlePressure">Waiting for candles</b></div>
 <div class="small" id="trendExplanation">Structure is primary; EMA is supporting context. Forming candles are provisional until close.</div>
-<div class="foot">M15 is used for closed-candle confirmation and background zone auditing only. M15 micro-resistance display has been removed.</div></section>
+<div class="foot">H1/H4/Daily supply-demand zones are formed from the last opposing candle before displacement. BOS requires a closed candle beyond a confirmed swing. M15 is confirmation only.</div></section>
 <aside class="card">
 <h2>TRADE RADAR · <span id="radarpair">XAU/USD</span></h2>
 <div class="zone buy"><span>BUY ZONE</span><b id="buyzone">Waiting for candles</b></div><div class="small" id="buyRiskLabel">Trend risk will appear after scan.</div>
 <div class="zone sell"><span>SELL ZONE</span><b id="sellzone">Waiting for candles</b></div>
 <div class="zone neutral"><span>RADAR STATUS</span><b id="signal">DATA REQUIRED</b></div>
-<h2 style="margin-top:18px">SUPPORT & RESISTANCE · H1 / H4 / DAILY</h2>
-<div class="small">Each swing level is displayed as a price zone. H1 is usually nearer; H4 and Daily help identify the next area if H1 breaks.</div>
-<div class="k" style="margin-top:10px">SUPPORT ZONES · below current price</div><div id="supportList"><div class="zone buy"><span>Waiting for candle data</span></div></div>
-<div class="k" style="margin-top:12px">RESISTANCE ZONES · above current price</div><div id="resistanceList"><div class="zone sell"><span>Waiting for candle data</span></div></div>
-<div class="small" id="zoneState">A/B zones are trade-radar candidates. Lower-grade candidates remain available for audit review.</div>
-<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:750">FILTERED CANDIDATES · AUDIT ONLY (NOT TRADE ZONES)</summary><div class="small" style="margin:8px 0">These H1/H4/Daily candidates did not pass the experimental A/B filter. They remain visible here for review and are still included in the audit; do not treat them as trade entries.</div><div id="rejectedCandidates"><div class="zone neutral">Waiting for scan</div></div></details>
-<div class="small">Entry prices are references, not mandatory touch prices. Wait for price to enter an A/B zone and an M15 rejection/engulf confirmation. M5 is supporting context. If price has moved away after confirmation, wait for a pullback; do not chase.</div>
+<h2 style="margin-top:18px">SUPPLY & DEMAND · H1 / H4 / DAILY</h2>
+<div class="small">Demand is the last bearish candle before a bullish departure; Supply is the last bullish candle before a bearish departure. A zone is trade-eligible only after a confirmed BOS close.</div>
+<div class="k" style="margin-top:10px">DEMAND ZONES · below current price</div><div id="supportList"><div class="zone buy"><span>Waiting for candle data</span></div></div>
+<div class="k" style="margin-top:12px">SUPPLY ZONES · above current price</div><div id="resistanceList"><div class="zone sell"><span>Waiting for candle data</span></div></div>
+<div class="small" id="zoneState">A/B zones require BOS. No-BOS supply/demand candidates remain in audit-only review.</div>
+<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:750">NO-BOS / WEAK S&D CANDIDATES · AUDIT ONLY</summary><div class="small" style="margin:8px 0">These H1/H4/Daily bases lack a confirmed BOS or sufficient strength. They remain tracked for study but are not trade zones.</div><div id="rejectedCandidates"><div class="zone neutral">Waiting for scan</div></div></details>
+<div class="small">Entry prices are references, not mandatory touch prices. Wait for price to enter a BOS-confirmed demand/supply zone and an M15 rejection/engulf confirmation. M5 is supporting context. If price has moved away after confirmation, wait for a pullback; do not chase.</div>
 <h2 style="margin-top:18px">MULTI-TIMEFRAME CONFIRMATION</h2>
 <table><tr><th>TF</th><th>Analysis</th><th>Status</th></tr>
 <tr><td>H4</td><td id="h4">—</td><td><span class="status">WAIT</span></td></tr>
@@ -66,7 +66,7 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 <tr><td>M5</td><td id="m5">—</td><td><span class="status">WAIT</span></td></tr></table>
 <h2 style="margin-top:18px">TRADE PLAN</h2>
 <table><tr><td>Bias / setup</td><td id="direction">—</td></tr><tr><td>Buy entry reference</td><td id="buyEntry">—</td></tr><tr><td>Buy SL</td><td id="buySL">—</td></tr><tr><td>Buy TP1 / TP2 / TP3</td><td id="buyTP">—</td></tr><tr><td>Sell entry reference</td><td id="sellEntry">—</td></tr><tr><td>Sell SL</td><td id="sellSL">—</td></tr><tr><td>Sell TP1 / TP2 / TP3</td><td id="sellTP">—</td></tr><tr><td>Plan status</td><td id="planStatus">Indicative only · wait confirmation</td></tr></table>
-<div class="foot">Support/resistance show up to three nearest swing levels from H1, H4 and Daily. Gold entry zones adapt between 30–50 pips total; the SL buffer adjusts inversely so zone width + buffer beyond the far edge totals 80 pips. The six FX pairs keep their existing ATR-based zones and structure-aware SL logic (20-pip minimum; setups above 30 pips are flagged). TP follows opposing zone boundaries: TP1 at the first opposing zone edge, TP2/TP3 at the next zones; R multiples are shown for reference only. Wait for H1/H4 context and M15 + M5 confirmation. Confirmation checks completed candles and excludes the currently forming candle. Scanner does not place trades.</div>
+<div class="foot">Supply/demand zones use the last opposing candle before a directional displacement. BOS requires a closed-candle break of a confirmed swing. Gold entry zones adapt between 30–50 pips total; the SL buffer adjusts inversely so zone width + buffer beyond the far edge totals 80 pips. The six FX pairs keep their existing ATR-based zones and structure-aware SL logic (20-pip minimum; setups above 30 pips are flagged). TP follows opposing zone boundaries: TP1 at the first opposing zone edge, TP2/TP3 at the next zones; R multiples are shown for reference only. Wait for H1/H4 context and M15 + M5 confirmation. Confirmation checks completed candles and excludes the currently forming candle. Scanner does not place trades.</div>
 </aside>
 </div>
 <div class="layout">
@@ -96,13 +96,13 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
   <div class="actions" style="margin-bottom:10px"><button onclick="renderZoneHistory()">Refresh history</button><button onclick="exportZoneHistory()">Export history CSV</button><button onclick="clearZoneHistory()">Clear history</button></div>
   <div class="small" id="historyCount">No zone changes recorded yet.</div>
   <div style="overflow-x:auto">
-   <table><thead><tr><th>TIME (MYT)</th><th>PAIR</th><th>PRICE</th><th>SUPPORT ZONE</th><th>RESISTANCE ZONE</th><th>STATUS</th></tr></thead><tbody id="zoneHistoryRows"><tr><td colspan="6" class="muted">History will appear after scans detect zone changes.</td></tr></tbody></table>
+   <table><thead><tr><th>TIME (MYT)</th><th>PAIR</th><th>PRICE</th><th>DEMAND ZONE</th><th>SUPPLY ZONE</th><th>STATUS</th></tr></thead><tbody id="zoneHistoryRows"><tr><td colspan="6" class="muted">History will appear after scans detect zone changes.</td></tr></tbody></table>
   </div>
  </details>
 </section>
 <section class="card" id="zoneAudit" style="margin-top:14px"><details>
-<summary style="cursor:pointer;font-weight:750;letter-spacing:.5px;padding:4px 0">ZONE AUDIT · TEST / RESPECT / BREAKOUT <span class="muted" style="font-weight:400">(data collection)</span></summary>
-<div class="small" style="margin:10px 0">Records M15 zone tests, respected zones, no-respect breaks, and breakouts after a previous respect. Browser-local storage only. Export CSV regularly.</div>
+<summary style="cursor:pointer;font-weight:750;letter-spacing:.5px;padding:4px 0">S&D ZONE AUDIT · TEST / RESPECT / BOS / BREAKOUT <span class="muted" style="font-weight:400">(data collection)</span></summary>
+<div class="small" style="margin:10px 0">Tracks BOS-confirmed and no-BOS Supply/Demand candidates against closed M15 candles. MFE/MAE are exported in instrument pips. Browser-local storage only; keep V4.1 exports separately.</div>
 <div class="actions" style="margin-bottom:10px"><button onclick="renderZoneAudit()">Refresh audit</button><button onclick="exportZoneAudit()">Export audit CSV</button><button onclick="clearZoneAudit()">Clear audit</button></div>
 <div class="small" id="auditCount">No audit events yet.</div><div style="overflow-x:auto"><table><thead><tr><th>TIME (MYT)</th><th>PAIR</th><th>EVENT</th><th>ZONE</th><th>M15 CLOSE</th><th>H1/H4/D1 STRUCTURE</th></tr></thead><tbody id="zoneAuditRows"><tr><td colspan="6" class="muted">Audit events will appear after scans.</td></tr></tbody></table></div>
 </details></section>
@@ -501,10 +501,10 @@ function renderResult(r){
 
 
 // V4.1 AUDIT ENGINE: observes all generated timeframe candidates; does not alter trading zones.
-const ZONE_AUDIT_KEY="aliForexZoneAuditV41",ZONE_AUDIT_STATE_KEY="aliForexZoneAuditStateV41";
+const ZONE_AUDIT_KEY="aliForexZoneAuditV43SupplyDemand",ZONE_AUDIT_STATE_KEY="aliForexZoneAuditStateV43SupplyDemand";
 const ZONE_AUDIT_MAX=5000,ZONE_AUDIT_TRACK_MAX=600;
 function readZoneAudit(){try{const x=JSON.parse(localStorage.getItem(ZONE_AUDIT_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
-const ZONE_AUDIT_TIME_FIX_KEY="aliForexZoneAuditTimeFixV41_v2";
+const ZONE_AUDIT_TIME_FIX_KEY="aliForexZoneAuditTimeFixV43SupplyDemand";
 function migrateZoneAuditTimes(offsetSeconds){
  const previous=Number(localStorage.getItem(ZONE_AUDIT_TIME_FIX_KEY)||0);
  if(previous)return;
@@ -606,7 +606,7 @@ function exportZoneAudit(){
 }
 function clearZoneAudit(){if(!confirm("Clear audit events and tracking state? Export CSV first if needed."))return;localStorage.removeItem(ZONE_AUDIT_KEY);localStorage.removeItem(ZONE_AUDIT_STATE_KEY);renderZoneAudit()}
 
-const ZONE_HISTORY_KEY="aliForexZoneHistoryV1";
+const ZONE_HISTORY_KEY="aliForexZoneHistoryV43SupplyDemand";
 function readZoneHistory(){
  try{const x=JSON.parse(localStorage.getItem(ZONE_HISTORY_KEY)||"[]");return Array.isArray(x)?x:[]}
  catch(e){return []}
