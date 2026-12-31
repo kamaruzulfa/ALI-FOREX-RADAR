@@ -533,34 +533,36 @@ function migrateZoneAuditTimes(offsetSeconds){
 function readZoneAuditState(){try{return JSON.parse(localStorage.getItem(ZONE_AUDIT_STATE_KEY)||"{}")||{}}catch(e){return {}}}
 function auditEvent(i,event,zone,c,r,extra={}){
  const p=instruments[i],rows=readZoneAudit(),ct=Number(c.time)||0;
- rows.unshift({time:new Date(ct*1000).toISOString(),candle_time:ct,symbol:p.symbol,event,digits:p.digits,zone_id:zone.id||"",tf:zone.tf||"",side:zone.side||"",lo:zone.lo,hi:zone.hi,zone_price:zone.price,open:c.open,high:c.high,low:c.low,close:c.close,tick_volume:c.tick_volume||0,h1:r.structureH1.label,h4:r.structureH4.label,d1:r.structureD1.label,emaH1:r.trend1,emaH4:r.trend4,...extra});
+ rows.unshift({time:new Date(ct*1000).toISOString(),candle_time:ct,symbol:p.symbol,event,digits:p.digits,zone_id:zone.id||"",zone_model:zone.zoneModel||"SUPPLY_DEMAND_BOS_V1",zone_type:zone.zoneType||"",tf:zone.tf||"",tfs:(zone.tfs||[zone.tf]).join("/"),side:zone.side||"",lo:zone.lo,hi:zone.hi,zone_price:zone.price,open:c.open,high:c.high,low:c.low,close:c.close,tick_volume:c.tick_volume||0,bos_confirmed:!!zone.bosConfirmed,bos_level:zone.bosLevel??"",bos_time:zone.bosTime??"",departure_atr:zone.departureAtr??"",body_atr:zone.bodyAtr??"",retest_count:zone.retestCount??"",fresh:!!zone.fresh,quality_score:zone.qualityScore??"",quality_grade:zone.qualityGrade??"",pip_size:zone.pipSize||p.pipSize,h1:r.structureH1.label,h4:r.structureH4.label,d1:r.structureD1.label,emaH1:r.trend1,emaH4:r.trend4,...extra});
  try{localStorage.setItem(ZONE_AUDIT_KEY,JSON.stringify(rows.slice(0,ZONE_AUDIT_MAX)))}catch(e){set("feedStatus","Audit storage full. Export CSV and clear older records.")}
 }
 function auditZoneKey(symbol,z){return symbol+"|"+(z.id||[z.side,z.tf,Number(z.price).toFixed(6)].join("|"))}
 function updateAuditZone(i,z,c,r,state){
- const ct=Number(c.time)||0,key=auditZoneKey(instruments[i].symbol,z);
- let st=state[key]||{id:z.id,side:z.side,tf:z.tf,lo:z.lo,hi:z.hi,price:z.price,status:"WATCH",lastTime:0,testTime:0,bars:0,mfe:0,mae:0};
+ const p=instruments[i],ct=Number(c.time)||0,key=auditZoneKey(p.symbol,z);
+ let st=state[key]||{id:z.id,side:z.side,tf:z.tf,lo:z.lo,hi:z.hi,price:z.price,status:"WATCH",lastTime:0,testTime:0,bars:0,mfePips:0,maePips:0};
  if(ct<=Number(st.lastTime||0))return;
+ for(const field of ["zoneType","zoneModel","bosConfirmed","bosLevel","bosTime","departureAtr","bodyAtr","retestCount","fresh","qualityScore","qualityGrade","pipSize","tfs"])if(z[field]!==undefined)st[field]=z[field];
+ st.pipSize=Number(st.pipSize||p.pipSize)||p.pipSize;
  st.lo=z.lo;st.hi=z.hi;st.price=z.price;st.lastTime=ct;
- const touched=c.low<=st.hi&&c.high>=st.lo;
+ const pip=st.pipSize||p.pipSize,touched=c.low<=st.hi&&c.high>=st.lo,eventZone={...z,...st};
  if(st.status==="WATCH"&&touched){
-  st.status="TESTED";st.testTime=ct;st.bars=0;st.mfe=0;st.mae=0;
-  auditEvent(i,z.side+" ZONE TEST",z,c,r,{zone_status:"TESTED"});
+  st.status="TESTED";st.testTime=ct;st.bars=0;st.mfePips=0;st.maePips=0;
+  auditEvent(i,z.side+" ZONE TEST",eventZone,c,r,{zone_status:"TESTED"});
  }else if(st.status==="TESTED"||st.status==="RESPECTED"){
   st.bars++;
-  const fav=z.side==="BUY"?Math.max(0,c.high-st.hi):Math.max(0,st.lo-c.low);
-  const adv=z.side==="BUY"?Math.max(0,st.lo-c.low):Math.max(0,c.high-st.hi);
-  st.mfe=Math.max(Number(st.mfe)||0,fav);st.mae=Math.max(Number(st.mae)||0,adv);
+  const fav=(z.side==="BUY"?Math.max(0,c.high-st.hi):Math.max(0,st.lo-c.low))/pip;
+  const adv=(z.side==="BUY"?Math.max(0,st.lo-c.low):Math.max(0,c.high-st.hi))/pip;
+  st.mfePips=Math.max(Number(st.mfePips)||0,fav);st.maePips=Math.max(Number(st.maePips)||0,adv);
   const broke=z.side==="BUY"?c.close<st.lo:c.close>st.hi;
   const held=z.side==="BUY"?c.close>st.hi&&c.close>c.open:c.close<st.lo&&c.close<c.open;
   if(broke){
-   auditEvent(i,st.status==="RESPECTED"?z.side+" BREAKOUT AFTER RESPECT":z.side+" NO RESPECT · BREAK",z,c,r,{zone_status:"BROKEN",bars_after_test:st.bars,mfe:st.mfe,mae:st.mae});
+   auditEvent(i,st.status==="RESPECTED"?z.side+" BREAKOUT AFTER RESPECT":z.side+" NO RESPECT · BREAK",eventZone,c,r,{zone_status:"BROKEN",bars_after_test:st.bars,mfe_pips:st.mfePips,mae_pips:st.maePips});
    st.status="BROKEN";st.endTime=ct;
   }else if(st.status==="TESTED"&&ct>Number(st.testTime)&&held){
    st.status="RESPECTED";
-   auditEvent(i,z.side+" CONFIRMED RESPECT",z,c,r,{zone_status:"RESPECTED",bars_after_test:st.bars,mfe:st.mfe,mae:st.mae});
+   auditEvent(i,z.side+" CONFIRMED RESPECT",eventZone,c,r,{zone_status:"RESPECTED",bars_after_test:st.bars,mfe_pips:st.mfePips,mae_pips:st.maePips});
   }else if(st.bars>=12){
-   auditEvent(i,z.side+" TEST WINDOW COMPLETE",z,c,r,{zone_status:st.status,bars_after_test:st.bars,mfe:st.mfe,mae:st.mae});
+   auditEvent(i,z.side+" TEST WINDOW COMPLETE",eventZone,c,r,{zone_status:st.status,bars_after_test:st.bars,mfe_pips:st.mfePips,mae_pips:st.maePips});
    st.status="COMPLETE";st.endTime=ct;
   }
  }
@@ -574,7 +576,7 @@ function recordZoneAudit(i,r){
  const prefix=instruments[i].symbol+"|";
  for(const [key,st] of Object.entries(state)){
   if(!key.startsWith(prefix)||key===lastKey||!st||!["WATCH","TESTED","RESPECTED"].includes(st.status)||ct<=Number(st.lastTime||0))continue;
-  const z={id:st.id,side:st.side,tf:st.tf,lo:Number(st.lo),hi:Number(st.hi),price:Number(st.price)};
+  const z={...st,id:st.id,side:st.side,tf:st.tf,lo:Number(st.lo),hi:Number(st.hi),price:Number(st.price),pipSize:Number(st.pipSize)||instruments[i].pipSize};
   if(Number.isFinite(z.lo)&&Number.isFinite(z.hi))updateAuditZone(i,z,c,r,state);
  }
  for(const z of (r.auditZones||[]))updateAuditZone(i,z,c,r,state);
@@ -598,11 +600,11 @@ function renderZoneAudit(){
 }
 function exportZoneAudit(){
  const rows=readZoneAudit();if(!rows.length){set("auditCount","No audit data to export.");return}
- const cols=["time","candle_time","symbol","event","zone_id","tf","side","lo","hi","zone_price","open","high","low","close","tick_volume","h1","h4","d1","emaH1","emaH4","zone_status","bars_after_test","mfe","mae"];
+ const cols=["time","candle_time","symbol","event","zone_id","zone_model","zone_type","tf","tfs","side","lo","hi","zone_price","open","high","low","close","tick_volume","bos_confirmed","bos_level","bos_time","departure_atr","body_atr","retest_count","fresh","quality_score","quality_grade","pip_size","h1","h4","d1","emaH1","emaH4","zone_status","bars_after_test","mfe_pips","mae_pips"];
  const esc=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
  const csv=[cols.join(","),...rows.map(x=>cols.map(k=>esc(x[k])).join(","))].join("\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="ALI_FOREX_RADAR_V4_1_ZONE_AUDIT.csv";a.click();URL.revokeObjectURL(url);
+ a.href=url;a.download="ALI_FOREX_RADAR_V4_3_SUPPLY_DEMAND_AUDIT.csv";a.click();URL.revokeObjectURL(url);
 }
 function clearZoneAudit(){if(!confirm("Clear audit events and tracking state? Export CSV first if needed."))return;localStorage.removeItem(ZONE_AUDIT_KEY);localStorage.removeItem(ZONE_AUDIT_STATE_KEY);renderZoneAudit()}
 
