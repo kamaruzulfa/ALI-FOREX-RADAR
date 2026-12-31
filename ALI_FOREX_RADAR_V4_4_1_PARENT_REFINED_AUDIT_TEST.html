@@ -105,7 +105,7 @@ input{width:100%;margin:7px 0 10px}.settings{display:grid;grid-template-columns:
 <summary style="cursor:pointer;font-weight:750;letter-spacing:.5px;padding:4px 0">S&D ZONE AUDIT · TEST / RESPECT / BOS / BREAKOUT <span class="muted" style="font-weight:400">(data collection)</span></summary>
 <div class="small" style="margin:10px 0">Tracks Parent Zones on their own timeframe close and refined entry zones on the immediately lower timeframe close. MFE/MAE are exported in instrument pips. Browser-local storage only.</div>
 <div class="actions" style="margin-bottom:10px"><button onclick="renderZoneAudit()">Refresh audit</button><button onclick="exportZoneAudit()">Export audit CSV</button><button onclick="clearZoneAudit()">Clear audit</button></div>
-<div class="small" id="auditCount">No audit events yet.</div><div style="overflow-x:auto"><table><thead><tr><th>TIME (MYT)</th><th>PAIR</th><th>EVENT</th><th>ZONE</th><th>M15 CLOSE</th><th>H1/H4/D1 STRUCTURE</th></tr></thead><tbody id="zoneAuditRows"><tr><td colspan="6" class="muted">Audit events will appear after scans.</td></tr></tbody></table></div>
+<div class="small" id="auditCount">No audit events yet.</div><div style="overflow-x:auto"><table><thead><tr><th>TIME (MYT)</th><th>PAIR</th><th>ROLE / TF</th><th>EVENT</th><th>ZONE</th><th>TF CLOSE</th><th>H1/H4/D1 STRUCTURE</th></tr></thead><tbody id="zoneAuditRows"><tr><td colspan="7" class="muted">Audit events will appear after scans.</td></tr></tbody></table></div>
 </details></section>
 </main>
 <script>
@@ -732,7 +732,7 @@ function renderZoneAudit(){
  set("auditCount",rows.length+" audit events saved in this browser (maximum 5,000).");
  body.innerHTML=rows.slice(0,100).map(x=>{
   const dt=new Date(x.time).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur",hour12:false});
-  return "<tr><td>"+dt+"</td><td>"+x.symbol+"</td><td>"+x.event+"</td><td>"+fmt(x.lo,x.digits)+"–"+fmt(x.hi,x.digits)+"</td><td>"+fmt(x.close,x.digits)+"</td><td>"+x.h1+"/"+x.h4+"/"+x.d1+"</td></tr>"
+  return "<tr><td>"+dt+"</td><td>"+x.symbol+"</td><td>"+(x.audit_role||"—")+" / "+(x.audit_timeframe||"—")+"</td><td>"+x.event+"</td><td>"+fmt(x.lo,x.digits)+"–"+fmt(x.hi,x.digits)+"</td><td>"+fmt(x.close,x.digits)+"</td><td>"+x.h1+"/"+x.h4+"/"+x.d1+"</td></tr>"
  }).join("")||'<tr><td colspan="6" class="muted">No audit events yet. Run scans to start.</td></tr>';
 }
 function exportZoneAudit(){
