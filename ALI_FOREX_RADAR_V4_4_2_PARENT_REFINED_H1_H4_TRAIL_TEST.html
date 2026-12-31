@@ -168,6 +168,17 @@ function aggregateDaily(h4){
  return [...days.values()];
 }
 function fmtZone(z,d){return z?`${fmt(z.lo,d)} – ${fmt(z.hi,d)}`:"Not detected"}
+function formatRadarZone(z,d){
+ if(!z)return "Not detected";
+ const parents=(z.parentZones||[])
+  .filter(p=>p&&["H1","H4"].includes(p.tf)&&Number.isFinite(Number(p.lo))&&Number.isFinite(Number(p.hi)))
+  .sort((a,b)=>({H4:0,H1:1}[a.tf]-({H4:0,H1:1}[b.tf])))
+  .filter((p,i,arr)=>arr.findIndex(x=>x.tf===p.tf)===i);
+ const parentHtml=parents.length
+  ?parents.map(p=>`<small style="display:block;font-size:10px;font-weight:650;opacity:.82;margin-top:5px">${p.tf} PARENT · ${fmt(p.lo,d)} – ${fmt(p.hi,d)}</small>`).join("")
+  :'<small style="display:block;font-size:10px;font-weight:600;opacity:.7;margin-top:5px">H1/H4 parent zone not available</small>';
+ return `<span style="display:block;text-align:right">${fmtZone(z,d)}${parentHtml}</span>`;
+}
 function makePlan(entryZone,targetZones,atrv,direction,instrument){
  if(!entryZone)return null;
  const entry=entryZone.price;
@@ -674,7 +685,7 @@ function renderResult(r){
  set("trendExplanation","Structure H1/H4/D1: "+r.structureH1.label+" / "+r.structureH4.label+" / "+r.structureD1.label+". EMA H1/H4/D1: "+r.trend1+" / "+r.trend4+" / "+r.trendD+". Forming M15 candle is provisional.");
 
  set("scorehint",r.setupScore>=70?"Near zone with structure/confirmation":r.setupScore>=50?"Potential setup; wait for confirmation":"Price/confirmation not ready");
- set("buyzone",fmtZone(r.bz,d));set("sellzone",fmtZone(r.sz,d));
+ $("buyzone").innerHTML=formatRadarZone(r.bz,d);$("sellzone").innerHTML=formatRadarZone(r.sz,d);
  const bearishH1=r.structureH1.label==="BEARISH",bearishH4=r.structureH4.label==="BEARISH";
  set("buyRiskLabel",bearishH1&&bearishH4?"COUNTER-TREND · HIGH RISK — H1 & H4 structure bearish":bearishH1||bearishH4?"MIXED TREND — one higher timeframe bearish":"Trend structure does not show H1/H4 bearish alignment.");
  const bullishH1=r.structureH1.label==="BULLISH",bullishH4=r.structureH4.label==="BULLISH";
