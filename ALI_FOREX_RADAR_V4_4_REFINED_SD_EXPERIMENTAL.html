@@ -360,7 +360,7 @@ function buildSupplyDemandZones(candles,side,tf,atrv,instrument,context){
   const zone={
    id:["SD",side,tf,sourceTime||i].join("|"),side,zoneType:side==="BUY"?"DEMAND":"SUPPLY",tf,tfs:[tf],
    lo,hi,price:(lo+hi)/2,proximal:side==="BUY"?hi:lo,distal:side==="BUY"?lo:hi,
-   baseTime:sourceTime,baseIndex:i,bosConfirmed:!!bos,bosLevel:bos?.level??null,bosTime,
+   baseTime:sourceTime,baseIndex:i,baseOpen:base.open,baseClose:base.close,baseHigh:base.high,baseLow:base.low,bosConfirmed:!!bos,bosLevel:bos?.level??null,bosTime,
    departureAtr:Number(displacement.toFixed(2)),bodyAtr:Number(bodyMove.toFixed(2)),retestCount:retests,
    fresh:retests===0,invalidated:false,pipSize:instrument.pipSize,zoneModel:"SUPPLY_DEMAND_BOS_V1"
   };
@@ -378,30 +378,35 @@ function buildSupplyDemandZones(candles,side,tf,atrv,instrument,context){
 function refineZoneWithM15(z,m15,instrument){
  const tfSeconds={H1:3600,H4:14400,D1:86400}[z.tf]||0;
  const start=candleTimeToUnix(z.baseTime);
- if(!tfSeconds||!Number.isFinite(start)||!Array.isArray(m15)||m15.length<3)return z;
- // Exclude the currently forming M15 candle and select the last opposing base candle
- // inside the parent H1/H4/Daily base candle. This refines an HTF zone; it does not
- // create or display an independent M15 micro-zone.
- const children=m15.slice(0,-1).filter(c=>{
-  const t=candleTimeToUnix(c.time);
-  return Number.isFinite(t)&&t>=start&&t<start+tfSeconds&&
-   (z.side==="BUY"?c.close<c.open:c.close>c.open);
- }).sort((a,b)=>candleTimeToUnix(a.time)-candleTimeToUnix(b.time));
- if(!children.length)return z;
- const child=children[children.length-1];
- const childLo=z.side==="BUY"?child.low:child.open;
- const childHi=z.side==="BUY"?child.open:child.high;
- const lo=Math.max(z.lo,childLo),hi=Math.min(z.hi,childHi);
- const minWidth=(instrument.pipSize||0)*3;
- if(!(hi>lo)||hi-lo<minWidth)return z;
- const oldWidth=z.hi-z.lo,newWidth=hi-lo;
- // Only accept a material, properly nested refinement; never widen a parent zone.
- if(newWidth>=oldWidth*.92)return z;
- return {...z,parentLo:z.lo,parentHi:z.hi,lo,hi,price:(lo+hi)/2,
-  proximal:z.side==="BUY"?hi:lo,distal:z.side==="BUY"?lo:hi,
-  refined:true,refineTf:"M15",refineTime:candleTimeToUnix(child.time),
-  refineWidthReductionPct:Math.round((1-newWidth/oldWidth)*100),
-  refinementMethod:"LAST_OPPOSING_M15_CANDLE_INSIDE_HTF_BASE"};
+ const pip=instrument.pipSize||.00001,minWidth=pip*3,oldWidth=z.hi-z.lo;
+ if(!(oldWidth>minWidth))return z;
+ // Prefer the last opposing M15 candle inside the parent HTF base candle.
+ let chosen=null,chosenTf="";
+ if(tfSeconds&&Number.isFinite(start)&&Array.isArray(m15)&&m15.length>=3){
+  const children=m15.slice(0,-1).filter(c=>{
+   const t=candleTimeToUnix(c.time);
+   return Number.isFinite(t)&&t>=start&&t<start+tfSeconds&&(z.side==="BUY"?c.close<c.open:c.close>c.open);
+  }).sort((a,b)=>candleTimeToUnix(a.time)-candleTimeToUnix(b.time));
+  if(children.length){
+   const child=children[children.length-1];
+   const lo=Math.max(z.lo,z.side==="BUY"?child.low:child.open);
+   const hi=Math.min(z.hi,z.side==="BUY"?child.open:child.high);
+   if(hi>lo&&hi-lo>=minWidth&&hi-lo<oldWidth*.92){chosen={lo,hi,time:candleTimeToUnix(child.time)};chosenTf="M15";}
+  }
+ }
+ // Fallback: use the HTF base candle body as an inner entry zone, while retaining
+ // the complete wick range as the parent invalidation/audit zone.
+ if(!chosen&&Number.isFinite(z.baseOpen)&&Number.isFinite(z.baseClose)){
+  const lo=Math.max(z.lo,Math.min(z.baseOpen,z.baseClose));
+  const hi=Math.min(z.hi,Math.max(z.baseOpen,z.baseClose));
+  if(hi>lo&&hi-lo>=minWidth&&hi-lo<oldWidth*.92){chosen={lo,hi,time:start};chosenTf=z.tf+" BODY";}
+ }
+ if(!chosen)return z;
+ return {...z,parentLo:z.lo,parentHi:z.hi,lo:chosen.lo,hi:chosen.hi,price:(chosen.lo+chosen.hi)/2,
+  proximal:z.side==="BUY"?chosen.hi:chosen.lo,distal:z.side==="BUY"?chosen.lo:chosen.hi,
+  refined:true,refineTf:chosenTf,refineTime:chosen.time,
+  refineWidthReductionPct:Math.round((1-(chosen.hi-chosen.lo)/oldWidth)*100),
+  refinementMethod:chosenTf==="M15"?"LAST_OPPOSING_M15_CANDLE_INSIDE_HTF_BASE":"HTF_BASE_BODY"};
 }
 function scoreSupplyDemandZone(z,context){
  let score=z.bosConfirmed?38:8;
@@ -488,7 +493,14 @@ function calc(p,sets,livePrice=null){
   ...buildSupplyDemandZones(d1,"BUY","D1",atr(d1)||a,p,{...context,atr:atr(d1)||a,tfSeconds:86400}),
   ...buildSupplyDemandZones(d1,"SELL","D1",atr(d1)||a,p,{...context,atr:atr(d1)||a,tfSeconds:86400})
  ];
- const refinedCandidates=rawCandidates.map(z=>refineZoneWithM15({...z,pipSize:p.pipSize},m15,p));
+ const refinedCandidates=rawCandidates.map(z=>{
+  const refined=refineZoneWithM15({...z,pipSize:p.pipSize},m15,p);
+  const zoneAtr=z.tf==="H1"?(atr(h1)||a):z.tf==="H4"?(atr(h4)||a):(atr(d1)||a);
+  const zoneContext={...context,atr:zoneAtr,tfSeconds:z.tf==="H1"?3600:z.tf==="H4"?14400:86400};
+  refined.qualityScore=scoreSupplyDemandZone(refined,zoneContext);
+  refined.qualityGrade=refined.bosConfirmed?(refined.qualityScore>=78?"A":refined.qualityScore>=58?"B":"C"):"C";
+  return refined;
+ });
  const auditZones=refinedCandidates.map(z=>({...z,id:z.id,pipSize:p.pipSize}));
  const allDemand=mergeSupplyDemandZones(refinedCandidates,"BUY",price,a);
  const allSupply=mergeSupplyDemandZones(refinedCandidates,"SELL",price,a);
@@ -539,7 +551,7 @@ function renderResult(r){
  set("buyzone",fmtZone(r.bz,d));set("sellzone",fmtZone(r.sz,d));
  const bearishH1=r.structureH1.label==="BEARISH",bearishH4=r.structureH4.label==="BEARISH";
  set("buyRiskLabel",bearishH1&&bearishH4?"COUNTER-TREND · HIGH RISK — H1 & H4 structure bearish":bearishH1||bearishH4?"MIXED TREND — one higher timeframe bearish":"Trend structure does not show H1/H4 bearish alignment.");
- const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. GRADE ${z.qualityGrade} · ${z.qualityScore}/100 · BOS CONFIRMED · ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")}<small style="display:block;opacity:.78;margin-top:4px">${z.departureAtr} ATR displacement · ${z.fresh?"FRESH":"RETEST "+z.retestCount+"x"} · ${z.refined?"M15 refined −"+z.refineWidthReductionPct+"% · ":""}Base ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No active BOS-confirmed zone passed the strength filter</span></div>`;
+ const renderLevels=(items,kind)=>items.length?items.map((z,i)=>`<div class="zone ${kind==="SUPPORT"?"buy":"sell"}"><span>${i+1}. GRADE ${z.qualityGrade} · ${z.qualityScore}/100 · BOS CONFIRMED · ${(z.tfs||[z.tf]).map(tf=>tf==="D1"?"DAILY":tf).join(" + ")}<small style="display:block;opacity:.78;margin-top:4px">${z.departureAtr} ATR displacement · ${z.fresh?"FRESH":"RETEST "+z.retestCount+"x"} · ${z.refined?z.refineTf+" refined −"+z.refineWidthReductionPct+"% · ":""}Base ${fmt(z.price,d)}</small></span><b>${fmtZone(z,d)}</b></div>`).join(""):`<div class="zone neutral"><span>No active BOS-confirmed zone passed the strength filter</span></div>`;
  $("supportList").innerHTML=renderLevels(r.supports,"SUPPORT");
  $("resistanceList").innerHTML=renderLevels(r.resistances,"RESISTANCE");
  const filtered=[...(r.filteredSupports||[]),...(r.filteredResistances||[])].sort((a,b)=>b.qualityScore-a.qualityScore);
