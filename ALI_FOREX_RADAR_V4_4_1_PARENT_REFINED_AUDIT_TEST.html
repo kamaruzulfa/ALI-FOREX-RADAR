@@ -499,6 +499,18 @@ function mergeSupplyDemandZones(candidates,side,price,atrv){
  return merged.sort((a,b)=>b.qualityScore-a.qualityScore||Math.abs(a.price-price)-Math.abs(b.price-price));
 }
 
+function resolveRadarState(state){
+ if(state.direction==="BUY")return "BUY CONFIRMED";
+ if(state.direction==="SELL")return "SELL CONFIRMED";
+ if(state.inBuy)return "IN DEMAND ZONE · WAIT M15";
+ if(state.inSell)return "IN SUPPLY ZONE · WAIT M15";
+ if(state.approachingBuy&&(!state.approachingSell||state.buyDistance<state.sellDistance))return "APPROACHING DEMAND";
+ if(state.approachingSell)return "APPROACHING SUPPLY";
+ // Tradable zones already exist: a separate parent-only candidate must not override them.
+ if(state.hasEntryZones)return "ACTIVE ZONES · WAIT FOR PRICE";
+ if(state.hasParentWatch)return "PARENT ACTIVE · WAIT FOR REFINED ENTRY";
+ return "WAIT FOR SUPPLY / DEMAND ZONE";
+}
 function calc(p,sets,livePrice=null){
  const h4=sets["4h"],h1=sets["1h"],m15=sets["15min"],m5=sets["5min"];
  const d1=Array.isArray(sets["1d"])&&sets["1d"].length?sets["1d"]:aggregateDaily(h4);
@@ -560,7 +572,13 @@ function calc(p,sets,livePrice=null){
  const direction=inBuy&&m15buy&&buyStructureOK?"BUY":inSell&&m15sell&&sellStructureOK?"SELL":"WAIT";
  const approachingBuy=!!(bz&&!inBuy&&price>bz.hi&&price-bz.hi<=Math.max(a*.5,price*.00015));
  const approachingSell=!!(sz&&!inSell&&price<sz.lo&&sz.lo-price<=Math.max(a*.5,price*.00015));
- const radarState=direction==="BUY"?"BUY CONFIRMED":direction==="SELL"?"SELL CONFIRMED":inBuy?"IN DEMAND ZONE · WAIT M15":inSell?"IN SUPPLY ZONE · WAIT M15":approachingBuy&&(!approachingSell||(price-bz.hi)<(sz.lo-price))?"APPROACHING DEMAND":approachingSell?"APPROACHING SUPPLY":(parentWatchDemand.length||parentWatchSupply.length)?"PARENT ACTIVE · WAIT FOR REFINED ENTRY":"WAIT FOR SUPPLY / DEMAND ZONE";
+ const radarState=resolveRadarState({
+  direction,inBuy,inSell,approachingBuy,approachingSell,
+  buyDistance:bz?price-bz.hi:Infinity,
+  sellDistance:sz?sz.lo-price:Infinity,
+  hasEntryZones:demandZones.length>0||supplyZones.length>0,
+  hasParentWatch:parentWatchDemand.length>0||parentWatchSupply.length>0
+ });
  const zoneQualityScore=Math.max(0,...demandZones.map(z=>z.qualityScore),...supplyZones.map(z=>z.qualityScore));
  const bestSetupZone=([...(demandZones.map(z=>({...z,_side:"BUY"}))),...(supplyZones.map(z=>({...z,_side:"SELL"})))]).sort((x,y)=>Math.abs(x.price-price)-Math.abs(y.price-price))[0]||null;
  const bestDistance=bestSetupZone?(price<bestSetupZone.lo?bestSetupZone.lo-price:price>bestSetupZone.hi?price-bestSetupZone.hi:0):Infinity;
